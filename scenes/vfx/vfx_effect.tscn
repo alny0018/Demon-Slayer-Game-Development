@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/vfx/vfx_effect.gd" id="1_vfx"]
+
+[node name="VfxEffect" type="Node2D"]
+z_index = 15
+script = ExtResource("1_vfx")
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+texture_filter = 1

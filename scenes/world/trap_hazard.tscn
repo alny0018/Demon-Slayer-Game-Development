@@ -1,0 +1,24 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/trap_hazard.gd" id="1_trap"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_trap"]
+size = Vector2(36, 12)
+
+[node name="TrapHazard" type="Area2D"]
+collision_layer = 16
+collision_mask = 2
+script = ExtResource("1_trap")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -6)
+shape = SubResource("RectangleShape2D_trap")
+
+[node name="Spikes" type="Polygon2D" parent="."]
+color = Color(0.55, 0.58, 0.64, 1)
+polygon = PackedVector2Array(-18, 0, -13, -12, -8, 0, -3, -12, 2, 0, 7, -12, 12, 0, 17, -12, 20, 0)
+
+[node name="ScentWarning" type="Line2D" parent="."]
+points = PackedVector2Array(0, -14, -10, -28, 8, -42)
+width = 2.0
+default_color = Color(0.95, 0.78, 0.3, 0.85)

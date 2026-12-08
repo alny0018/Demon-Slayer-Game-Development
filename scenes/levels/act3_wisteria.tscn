@@ -1,0 +1,165 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/levels/act3_wisteria.gd" id="1_act3"]
+[ext_resource type="Texture2D" path="res://Assets/Background/act3_wisteria_forest_1920x1080.png" id="2_wisteria"]
+[ext_resource type="PackedScene" uid="uid://qk5r4bl12utb" path="res://Assets/Scenes/tanjiro.tscn" id="3_tanjiro"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/demon_enemy.tscn" id="4_enemy"]
+[ext_resource type="PackedScene" path="res://scenes/world/npc_interactable.tscn" id="5_npc"]
+[ext_resource type="PackedScene" path="res://scenes/ui/game_ui.tscn" id="6_ui"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_ground1"]
+size = Vector2(1400, 60)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_ground2"]
+size = Vector2(1240, 60)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_plat_md"]
+size = Vector2(180, 18)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_plat_sm"]
+size = Vector2(130, 18)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_trigger"]
+size = Vector2(40, 260)
+
+[node name="Act3Wisteria" type="Node2D"]
+script = ExtResource("1_act3")
+stage_width = 2700.0
+stage_top = 0.0
+stage_bottom = 360.0
+platform_top_color = Color(0.66, 0.48, 0.94, 1)
+platform_body_color = Color(0.11, 0.08, 0.18, 0.94)
+
+[node name="ParallaxBackground" type="ParallaxBackground" parent="."]
+
+[node name="ParallaxLayer" type="ParallaxLayer" parent="ParallaxBackground"]
+motion_scale = Vector2(0.25, 0)
+motion_mirroring = Vector2(1344, 0)
+
+[node name="Sprite2D" type="Sprite2D" parent="ParallaxBackground/ParallaxLayer"]
+scale = Vector2(0.7, 0.7)
+texture = ExtResource("2_wisteria")
+centered = false
+
+[node name="Platforms" type="StaticBody2D" parent="."]
+collision_layer = 1
+collision_mask = 0
+
+[node name="SanctuaryGround" type="CollisionShape2D" parent="Platforms"]
+position = Vector2(700, 340)
+shape = SubResource("RectangleShape2D_ground1")
+
+[node name="BossGround" type="CollisionShape2D" parent="Platforms"]
+position = Vector2(2110, 340)
+shape = SubResource("RectangleShape2D_ground2")
+
+[node name="OneWayPlatforms" type="StaticBody2D" parent="."]
+collision_layer = 64
+collision_mask = 0
+
+[node name="WisteriaBranch1" type="CollisionShape2D" parent="OneWayPlatforms"]
+position = Vector2(880, 256)
+shape = SubResource("RectangleShape2D_plat_md")
+one_way_collision = true
+one_way_collision_margin = 6.0
+
+[node name="WisteriaBranch2" type="CollisionShape2D" parent="OneWayPlatforms"]
+position = Vector2(1130, 214)
+shape = SubResource("RectangleShape2D_plat_sm")
+one_way_collision = true
+one_way_collision_margin = 6.0
+
+[node name="GapBridge" type="CollisionShape2D" parent="OneWayPlatforms"]
+position = Vector2(1445, 280)
+shape = SubResource("RectangleShape2D_plat_sm")
+one_way_collision = true
+one_way_collision_margin = 6.0
+
+[node name="ArenaLedgeLeft" type="CollisionShape2D" parent="OneWayPlatforms"]
+position = Vector2(2100, 250)
+shape = SubResource("RectangleShape2D_plat_sm")
+one_way_collision = true
+one_way_collision_margin = 6.0
+
+[node name="ArenaLedgeRight" type="CollisionShape2D" parent="OneWayPlatforms"]
+position = Vector2(2420, 250)
+shape = SubResource("RectangleShape2D_plat_sm")
+one_way_collision = true
+one_way_collision_margin = 6.0
+
+[node name="NPCs" type="Node2D" parent="."]
+
+[node name="TwinsNpc" parent="NPCs" instance=ExtResource("5_npc")]
+position = Vector2(165, 310)
+npc_kind = "twins"
+prompt_text = "Kiriya & Kanata"
+flip_sprite = true
+
+[node name="ZenitsuNpc" parent="NPCs" instance=ExtResource("5_npc")]
+position = Vector2(265, 310)
+npc_kind = "zenitsu"
+prompt_text = "Zenitsu"
+flip_sprite = true
+
+[node name="KanaoNpc" parent="NPCs" instance=ExtResource("5_npc")]
+position = Vector2(355, 310)
+npc_kind = "kanao"
+prompt_text = "Kanao"
+flip_sprite = true
+
+[node name="GenyaNpc" parent="NPCs" instance=ExtResource("5_npc")]
+position = Vector2(455, 310)
+npc_kind = "genya"
+prompt_text = "Genya"
+flip_sprite = true
+
+[node name="SupplyNpc" parent="NPCs" instance=ExtResource("5_npc")]
+position = Vector2(560, 310)
+npc_kind = "urokodaki"
+prompt_text = "Corps Supply & Shop"
+flip_sprite = true
+open_shop_after_dialogue = true
+
+[node name="NezukoReunionNpc" parent="NPCs" instance=ExtResource("5_npc")]
+position = Vector2(2520, 310)
+npc_kind = "nezuko"
+prompt_text = "Nezuko"
+flip_sprite = true
+
+[node name="Enemies" type="Node2D" parent="."]
+
+[node name="ForestDemon1" parent="Enemies" instance=ExtResource("4_enemy")]
+position = Vector2(880, 310)
+enemy_kind = "purple_demon"
+patrol_distance = 100.0
+
+[node name="ForestDemon2" parent="Enemies" instance=ExtResource("4_enemy")]
+position = Vector2(1180, 310)
+enemy_kind = "red_demon"
+patrol_distance = 110.0
+
+[node name="ForestDemon3" parent="Enemies" instance=ExtResource("4_enemy")]
+position = Vector2(1680, 310)
+enemy_kind = "blood_demon"
+patrol_distance = 90.0
+
+[node name="HandDemon" parent="Enemies" instance=ExtResource("4_enemy")]
+position = Vector2(2360, 310)
+enemy_kind = "hand_demon"
+patrol_distance = 110.0
+active_combat = false
+
+[node name="Triggers" type="Node2D" parent="."]
+
+[node name="HandDemonTrigger" type="Area2D" parent="Triggers"]
+position = Vector2(1980, 210)
+collision_layer = 0
+collision_mask = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Triggers/HandDemonTrigger"]
+shape = SubResource("RectangleShape2D_trigger")
+
+[node name="Tanjiro" parent="." instance=ExtResource("3_tanjiro")]
+position = Vector2(85, 310)
+
+[node name="GameUI" parent="." instance=ExtResource("6_ui")]

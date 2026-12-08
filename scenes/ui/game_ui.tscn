@@ -1,0 +1,431 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/game_ui.gd" id="1_ui"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
+bg_color = Color(0.07, 0.08, 0.14, 0.88)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.32, 0.65, 0.88, 0.85)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hp_fill"]
+bg_color = Color(0.84, 0.2, 0.28, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bar_bg"]
+bg_color = Color(0.14, 0.14, 0.2, 0.95)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_breath_fill"]
+bg_color = Color(0.2, 0.66, 0.95, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_exp_fill"]
+bg_color = Color(0.92, 0.76, 0.26, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_boss_fill"]
+bg_color = Color(0.66, 0.18, 0.82, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[node name="GameUI" type="CanvasLayer"]
+layer = 20
+script = ExtResource("1_ui")
+
+[node name="HudRoot" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="StatsPanel" type="PanelContainer" parent="HudRoot"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 14.0
+offset_right = 320.0
+offset_bottom = 148.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+
+[node name="VBox" type="VBoxContainer" parent="HudRoot/StatsPanel"]
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="HpBar" type="ProgressBar" parent="HudRoot/StatsPanel/VBox"]
+custom_minimum_size = Vector2(0, 22)
+layout_mode = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_bar_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_hp_fill")
+value = 100.0
+show_percentage = false
+
+[node name="HpText" type="Label" parent="HudRoot/StatsPanel/VBox/HpBar"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_font_sizes/font_size = 13
+text = "HP: 100 / 100"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="BreathBar" type="ProgressBar" parent="HudRoot/StatsPanel/VBox"]
+custom_minimum_size = Vector2(0, 20)
+layout_mode = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_bar_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_breath_fill")
+value = 100.0
+show_percentage = false
+
+[node name="BreathText" type="Label" parent="HudRoot/StatsPanel/VBox/BreathBar"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_font_sizes/font_size = 12
+text = "Water Breath: 100 / 100"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="ExpBar" type="ProgressBar" parent="HudRoot/StatsPanel/VBox"]
+custom_minimum_size = Vector2(0, 8)
+layout_mode = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_bar_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_exp_fill")
+show_percentage = false
+
+[node name="InfoRow" type="Label" parent="HudRoot/StatsPanel/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "Lv.1  |  Gold: 40G  |  Onigiri [H]: 2"
+
+[node name="SkillsHintBtn" type="Button" parent="HudRoot/StatsPanel/VBox"]
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 12
+text = "[U] Skills & Stats"
+
+[node name="ObjectivePanel" type="PanelContainer" parent="HudRoot"]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -360.0
+offset_top = 14.0
+offset_right = -16.0
+offset_bottom = 86.0
+grow_horizontal = 0
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+
+[node name="ObjectiveLabel" type="Label" parent="HudRoot/ObjectivePanel"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "Act 1 Objective:\nHead right to confront Giyu."
+autowrap_mode = 3
+
+[node name="BossPanel" type="PanelContainer" parent="HudRoot"]
+visible = false
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -220.0
+offset_top = 16.0
+offset_right = 220.0
+offset_bottom = 72.0
+grow_horizontal = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+
+[node name="VBox" type="VBoxContainer" parent="HudRoot/BossPanel"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="BossName" type="Label" parent="HudRoot/BossPanel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.84, 0.88, 1)
+theme_override_font_sizes/font_size = 14
+text = "Hand Demon"
+horizontal_alignment = 1
+
+[node name="BossHpBar" type="ProgressBar" parent="HudRoot/BossPanel/VBox"]
+custom_minimum_size = Vector2(0, 18)
+layout_mode = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_bar_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_boss_fill")
+value = 100.0
+show_percentage = false
+
+[node name="ControlsBar" type="Label" parent="HudRoot"]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -28.0
+offset_bottom = -4.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_colors/font_color = Color(0.88, 0.92, 0.98, 0.9)
+theme_override_colors/font_outline_color = Color(0.04, 0.05, 0.09, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 12
+text = "A/D: Move | Space: Jump | J/Click: Slash | K: Water Slash | Shift: Dash | H: Heal | E: Interact | U: Skills | Esc: Pause"
+horizontal_alignment = 1
+
+[node name="DialoguePanel" type="PanelContainer" parent="."]
+visible = false
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -430.0
+offset_top = -178.0
+offset_right = 430.0
+offset_bottom = -34.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+
+[node name="Margin" type="MarginContainer" parent="DialoguePanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_bottom = 12
+
+[node name="VBox" type="VBoxContainer" parent="DialoguePanel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="SpeakerLabel" type="Label" parent="DialoguePanel/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.42, 0.85, 1, 1)
+theme_override_font_sizes/font_size = 18
+text = "Tanjiro Kamado"
+
+[node name="DialogueText" type="RichTextLabel" parent="DialoguePanel/Margin/VBox"]
+custom_minimum_size = Vector2(0, 68)
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "Dialogue text goes here."
+fit_content = false
+
+[node name="ContinueHint" type="Label" parent="DialoguePanel/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.75, 0.8, 0.9, 0.85)
+theme_override_font_sizes/font_size = 12
+text = "[Space / E / Click] Continue"
+horizontal_alignment = 2
+
+[node name="ModalOverlay" type="ColorRect" parent="."]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.03, 0.04, 0.08, 0.72)
+
+[node name="UpgradePanel" type="PanelContainer" parent="ModalOverlay"]
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -430.0
+offset_top = -230.0
+offset_right = 430.0
+offset_bottom = 230.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+
+[node name="Margin" type="MarginContainer" parent="ModalOverlay/UpgradePanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 16
+
+[node name="VBox" type="VBoxContainer" parent="ModalOverlay/UpgradePanel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="HeaderRow" type="HBoxContainer" parent="ModalOverlay/UpgradePanel/Margin/VBox"]
+layout_mode = 2
+
+[node name="ModalTitle" type="Label" parent="ModalOverlay/UpgradePanel/Margin/VBox/HeaderRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.45, 0.86, 1, 1)
+theme_override_font_sizes/font_size = 20
+text = "Tanjiro's Training & Attributes"
+
+[node name="SpGoldLabel" type="Label" parent="ModalOverlay/UpgradePanel/Margin/VBox/HeaderRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.88, 0.4, 1)
+theme_override_font_sizes/font_size = 16
+text = "Skill Points: 0   |   Gold: 40G"
+
+[node name="Columns" type="HBoxContainer" parent="ModalOverlay/UpgradePanel/Margin/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 18
+
+[node name="AttrCol" type="VBoxContainer" parent="ModalOverlay/UpgradePanel/Margin/VBox/Columns"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="AttrHeader" type="Label" parent="ModalOverlay/UpgradePanel/Margin/VBox/Columns/AttrCol"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "Attribute Upgrades (Skill Points)"
+
+[node name="AttrSummary" type="Label" parent="ModalOverlay/UpgradePanel/Margin/VBox/Columns/AttrCol"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.84, 0.9, 0.98, 1)
+theme_override_font_sizes/font_size = 13
+text = "Summary"
+
+[node name="VitBtn" type="Button" parent="ModalOverlay/UpgradePanel/Margin/VBox/Columns/AttrCol"]
+layout_mode = 2
+text = "Vitality"
+
+[node name="SwordBtn" type="Button" parent="ModalOverlay/UpgradePanel/Margin/VBox/Columns/AttrCol"]
+layout_mode = 2
+text = "Sword Mastery"
+
+[node name="BreathBtn" type="Button" parent="ModalOverlay/UpgradePanel/Margin/VBox/Columns/AttrCol"]
+layout_mode = 2
+text = "Water Breathing"
+
+[node name="AgiBtn" type="Button" parent="ModalOverlay/UpgradePanel/Margin/VBox/Columns/AttrCol"]
+layout_mode = 2
+text = "Agility"
+
+[node name="ShopCol" type="VBoxContainer" parent="ModalOverlay/UpgradePanel/Margin/VBox/Columns"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="ShopHeader" type="Label" parent="ModalOverlay/UpgradePanel/Margin/VBox/Columns/ShopCol"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "Urokodaki's Mentor Shop (Gold)"
+
+[node name="ShopNote" type="Label" parent="ModalOverlay/UpgradePanel/Margin/VBox/Columns/ShopCol"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.84, 0.9, 0.98, 1)
+theme_override_font_sizes/font_size = 13
+text = "Spend Gold with Mentor Urokodaki:"
+
+[node name="BuyOnigiriBtn" type="Button" parent="ModalOverlay/UpgradePanel/Margin/VBox/Columns/ShopCol"]
+layout_mode = 2
+text = "Onigiri (+50 HP Heal) — 25G"
+
+[node name="BuyRestBtn" type="Button" parent="ModalOverlay/UpgradePanel/Margin/VBox/Columns/ShopCol"]
+layout_mode = 2
+text = "Mountain Hot Spring (Full HP & Breath) — 35G"
+
+[node name="BuyBladeBtn" type="Button" parent="ModalOverlay/UpgradePanel/Margin/VBox/Columns/ShopCol"]
+layout_mode = 2
+text = "Sharpen Blade (+6 DMG) — 60G"
+
+[node name="BuyScrollBtn" type="Button" parent="ModalOverlay/UpgradePanel/Margin/VBox/Columns/ShopCol"]
+layout_mode = 2
+text = "Water Breathing Scroll (+1 Rank) — 75G"
+
+[node name="BuyWheelBtn" type="Button" parent="ModalOverlay/UpgradePanel/Margin/VBox/Columns/ShopCol"]
+layout_mode = 2
+text = "Learn Water Wheel [L] — 100G"
+
+[node name="CloseUpgradeBtn" type="Button" parent="ModalOverlay/UpgradePanel/Margin/VBox"]
+layout_mode = 2
+text = "Close [U / Esc]"
+
+[node name="EndPanel" type="PanelContainer" parent="ModalOverlay"]
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -280.0
+offset_top = -140.0
+offset_right = 280.0
+offset_bottom = 140.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+
+[node name="Margin" type="MarginContainer" parent="ModalOverlay/EndPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 20
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 20
+
+[node name="VBox" type="VBoxContainer" parent="ModalOverlay/EndPanel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="EndTitle" type="Label" parent="ModalOverlay/EndPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.86, 0.45, 1)
+theme_override_font_sizes/font_size = 22
+text = "Paused"
+horizontal_alignment = 1
+
+[node name="EndBody" type="Label" parent="ModalOverlay/EndPanel/Margin/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_font_sizes/font_size = 15
+text = "Details"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="BtnRow" type="HBoxContainer" parent="ModalOverlay/EndPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="RetryBtn" type="Button" parent="ModalOverlay/EndPanel/Margin/VBox/BtnRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Retry Act"
+
+[node name="TitleBtn" type="Button" parent="ModalOverlay/EndPanel/Margin/VBox/BtnRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Title Screen"

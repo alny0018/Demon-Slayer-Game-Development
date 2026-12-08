@@ -1,0 +1,186 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/levels/act2_training.gd" id="1_act2"]
+[ext_resource type="Texture2D" path="res://Assets/Background/act2_temple_1920x1080.png" id="2_temple"]
+[ext_resource type="Texture2D" path="res://Assets/Background/act2_training_mountain_1920x1080.png" id="3_mountain"]
+[ext_resource type="PackedScene" uid="uid://qk5r4bl12utb" path="res://Assets/Scenes/tanjiro.tscn" id="4_tanjiro"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/demon_enemy.tscn" id="5_enemy"]
+[ext_resource type="PackedScene" path="res://scenes/world/npc_interactable.tscn" id="6_npc"]
+[ext_resource type="PackedScene" path="res://scenes/world/trap_hazard.tscn" id="7_trap"]
+[ext_resource type="PackedScene" path="res://scenes/ui/game_ui.tscn" id="8_ui"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_ground1"]
+size = Vector2(1420, 60)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_ground2"]
+size = Vector2(1260, 60)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_ledge_md"]
+size = Vector2(170, 18)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_ledge_sm"]
+size = Vector2(125, 18)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_trigger"]
+size = Vector2(40, 260)
+
+[node name="Act2Training" type="Node2D"]
+script = ExtResource("1_act2")
+stage_width = 2700.0
+stage_top = 0.0
+stage_bottom = 360.0
+platform_top_color = Color(0.42, 0.72, 0.62, 1)
+platform_body_color = Color(0.12, 0.14, 0.18, 0.94)
+
+[node name="ParallaxBackground" type="ParallaxBackground" parent="."]
+
+[node name="ParallaxLayer" type="ParallaxLayer" parent="ParallaxBackground"]
+motion_scale = Vector2(0.25, 0)
+motion_mirroring = Vector2(1344, 0)
+
+[node name="TempleSprite" type="Sprite2D" parent="ParallaxBackground/ParallaxLayer"]
+scale = Vector2(0.7, 0.7)
+texture = ExtResource("2_temple")
+centered = false
+
+[node name="MountainSprite" type="Sprite2D" parent="ParallaxBackground/ParallaxLayer"]
+scale = Vector2(0.7, 0.7)
+texture = ExtResource("3_mountain")
+centered = false
+
+[node name="Platforms" type="StaticBody2D" parent="."]
+collision_layer = 1
+collision_mask = 0
+
+[node name="TempleGround" type="CollisionShape2D" parent="Platforms"]
+position = Vector2(710, 340)
+shape = SubResource("RectangleShape2D_ground1")
+
+[node name="MountainGround" type="CollisionShape2D" parent="Platforms"]
+position = Vector2(2120, 340)
+shape = SubResource("RectangleShape2D_ground2")
+
+[node name="OneWayPlatforms" type="StaticBody2D" parent="."]
+collision_layer = 64
+collision_mask = 0
+
+[node name="TempleRoof" type="CollisionShape2D" parent="OneWayPlatforms"]
+position = Vector2(560, 254)
+shape = SubResource("RectangleShape2D_ledge_md")
+one_way_collision = true
+one_way_collision_margin = 6.0
+
+[node name="GapStep1" type="CollisionShape2D" parent="OneWayPlatforms"]
+position = Vector2(1455, 282)
+shape = SubResource("RectangleShape2D_ledge_sm")
+one_way_collision = true
+one_way_collision_margin = 6.0
+
+[node name="MountainLedge1" type="CollisionShape2D" parent="OneWayPlatforms"]
+position = Vector2(1620, 240)
+shape = SubResource("RectangleShape2D_ledge_md")
+one_way_collision = true
+one_way_collision_margin = 6.0
+
+[node name="MountainLedge2" type="CollisionShape2D" parent="OneWayPlatforms"]
+position = Vector2(1830, 255)
+shape = SubResource("RectangleShape2D_ledge_sm")
+one_way_collision = true
+one_way_collision_margin = 6.0
+
+[node name="ClearingPlatform" type="CollisionShape2D" parent="OneWayPlatforms"]
+position = Vector2(2260, 252)
+shape = SubResource("RectangleShape2D_ledge_md")
+one_way_collision = true
+one_way_collision_margin = 6.0
+
+[node name="Traps" type="Node2D" parent="."]
+
+[node name="Trap1" parent="Traps" instance=ExtResource("7_trap")]
+position = Vector2(1240, 310)
+
+[node name="Trap2" parent="Traps" instance=ExtResource("7_trap")]
+position = Vector2(1615, 231)
+
+[node name="Trap3" parent="Traps" instance=ExtResource("7_trap")]
+position = Vector2(1740, 310)
+
+[node name="Trap4" parent="Traps" instance=ExtResource("7_trap")]
+position = Vector2(1910, 310)
+
+[node name="NPCs" type="Node2D" parent="."]
+
+[node name="UrokodakiNpc" parent="NPCs" instance=ExtResource("6_npc")]
+position = Vector2(960, 310)
+npc_kind = "urokodaki"
+prompt_text = "Mentor Shop & Training"
+flip_sprite = true
+open_shop_after_dialogue = true
+
+[node name="MakomoNpc" parent="NPCs" instance=ExtResource("6_npc")]
+position = Vector2(2020, 310)
+npc_kind = "makomo"
+prompt_text = "Speak with Makomo"
+flip_sprite = true
+
+[node name="BoulderNpc" parent="NPCs" instance=ExtResource("6_npc")]
+position = Vector2(2460, 310)
+npc_kind = "boulder"
+prompt_text = "Slice the Boulder"
+locked = true
+
+[node name="NextActPortal" parent="NPCs" instance=ExtResource("6_npc")]
+position = Vector2(2600, 310)
+npc_kind = "portal"
+prompt_text = "Mount Fujikasane (Act III)"
+target_act_portal = 3
+locked = true
+
+[node name="Enemies" type="Node2D" parent="."]
+
+[node name="TempleDemon" parent="Enemies" instance=ExtResource("5_enemy")]
+position = Vector2(650, 310)
+enemy_kind = "blood_demon"
+is_boss_override = true
+custom_title = "Temple Demon"
+patrol_distance = 100.0
+active_combat = false
+
+[node name="MountainDemon1" parent="Enemies" instance=ExtResource("5_enemy")]
+position = Vector2(1310, 310)
+enemy_kind = "purple_demon"
+patrol_distance = 65.0
+
+[node name="MountainDemon2" parent="Enemies" instance=ExtResource("5_enemy")]
+position = Vector2(1820, 310)
+enemy_kind = "red_demon"
+patrol_distance = 75.0
+
+[node name="SabitoBoss" parent="Enemies" instance=ExtResource("5_enemy")]
+position = Vector2(2280, 310)
+enemy_kind = "sabito_boss"
+patrol_distance = 90.0
+active_combat = false
+
+[node name="Triggers" type="Node2D" parent="."]
+
+[node name="TempleTrigger" type="Area2D" parent="Triggers"]
+position = Vector2(360, 210)
+collision_layer = 0
+collision_mask = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Triggers/TempleTrigger"]
+shape = SubResource("RectangleShape2D_trigger")
+
+[node name="SabitoTrigger" type="Area2D" parent="Triggers"]
+position = Vector2(2110, 210)
+collision_layer = 0
+collision_mask = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Triggers/SabitoTrigger"]
+shape = SubResource("RectangleShape2D_trigger")
+
+[node name="Tanjiro" parent="." instance=ExtResource("4_tanjiro")]
+position = Vector2(90, 310)
+
+[node name="GameUI" parent="." instance=ExtResource("8_ui")]
