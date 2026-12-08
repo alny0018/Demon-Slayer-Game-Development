@@ -1,7 +1,0 @@
-[gd_scene format=3 uid="uid://jchewchniacq"]
-
-[ext_resource type="PackedScene" uid="uid://qk5r4bl12utb" path="res://Assets/Scenes/tanjiro.tscn" id="1_p3qsx"]
-
-[node name="Main_Scene" type="Node2D" unique_id=320560599]
-
-[node name="Tanjiro" parent="." unique_id=189445802 instance=ExtResource("1_p3qsx")]
