@@ -1,0 +1,117 @@
+[gd_scene format=3 uid="uid://qk5r4bl12utb"]
+
+[ext_resource type="Script" uid="uid://2hv6528nb37r" path="res://Assets/Scenes/tanjiro.gd" id="1_7f5yi"]
+[ext_resource type="Texture2D" uid="uid://cxnbag1cbc342" path="res://Assets/Characters/tanjiro_attack_sheet.png" id="2_3vy6j"]
+[ext_resource type="Texture2D" uid="uid://2uvj2mj8si5n" path="res://Assets/Characters/tanjiro_idle_sheet.png" id="3_qh5d2"]
+[ext_resource type="Texture2D" uid="uid://bq0pjugb4waia" path="res://Assets/Characters/tanjiro_walk_sheet.png" id="4_hmg0n"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_uhp4h"]
+atlas = ExtResource("2_3vy6j")
+region = Rect2(0, 0, 54, 52)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ekv4k"]
+atlas = ExtResource("2_3vy6j")
+region = Rect2(54, 0, 54, 52)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_b1bnh"]
+atlas = ExtResource("2_3vy6j")
+region = Rect2(108, 0, 54, 52)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_7628w"]
+atlas = ExtResource("2_3vy6j")
+region = Rect2(162, 0, 54, 52)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_114pe"]
+atlas = ExtResource("3_qh5d2")
+region = Rect2(0, 0, 54, 52)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_fwq0y"]
+atlas = ExtResource("3_qh5d2")
+region = Rect2(54, 0, 54, 52)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_5nk0f"]
+atlas = ExtResource("3_qh5d2")
+region = Rect2(108, 0, 54, 52)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_d5xrh"]
+atlas = ExtResource("3_qh5d2")
+region = Rect2(162, 0, 54, 52)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_lgjhr"]
+atlas = ExtResource("4_hmg0n")
+region = Rect2(0, 0, 54, 52)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_oljno"]
+atlas = ExtResource("4_hmg0n")
+region = Rect2(54, 0, 54, 52)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_cgav0"]
+atlas = ExtResource("4_hmg0n")
+region = Rect2(108, 0, 54, 52)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_8t7ta"]
+atlas = ExtResource("4_hmg0n")
+region = Rect2(162, 0, 54, 52)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_nqld7"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_uhp4h")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ekv4k")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_b1bnh")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_7628w")
+}],
+"loop": true,
+"name": &"Attack",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_114pe")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_fwq0y")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_5nk0f")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_d5xrh")
+}],
+"loop": true,
+"name": &"Idle",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_lgjhr")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_oljno")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_cgav0")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_8t7ta")
+}],
+"loop": true,
+"name": &"Run",
+"speed": 5.0
+}]
+
+[node name="Tanjiro" type="CharacterBody2D" unique_id=189445802]
+script = ExtResource("1_7f5yi")
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=202563179]
+position = Vector2(522, 214)
+sprite_frames = SubResource("SpriteFrames_nqld7")
+animation = &"Idle"
+autoplay = "Idle"
