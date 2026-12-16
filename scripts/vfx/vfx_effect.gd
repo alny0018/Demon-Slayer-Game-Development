@@ -1,4 +1,8 @@
+class_name VFXEffect
 extends Node2D
+
+const VFX_SCENE := preload("res://scenes/vfx/vfx_effect.tscn")
+const MAX_POOL_SIZE := 24
 
 const TEXTURES := {
 	"water_slash": preload("res://Assets/Effects/water_slash.png"),
@@ -9,7 +13,37 @@ const TEXTURES := {
 	"explosion": preload("res://Assets/Effects/explosion.png"),
 }
 
+static var _pool: Array[VFXEffect] = []
+
 @onready var sprite: Sprite2D = $Sprite2D
+
+
+static func spawn(
+	parent: Node,
+	effect_name: String,
+	world_pos: Vector2,
+	facing: int = 1,
+	duration: float = 0.28,
+	target_scale: Vector2 = Vector2.ONE,
+	spin_rad: float = 0.0
+) -> void:
+	if parent == null:
+		return
+	var vfx: VFXEffect = null
+	while not _pool.is_empty():
+		var candidate = _pool.pop_back()
+		if is_instance_valid(candidate):
+			vfx = candidate
+			break
+	if vfx == null:
+		vfx = VFX_SCENE.instantiate() as VFXEffect
+	if vfx.get_parent() != parent:
+		if vfx.get_parent() != null:
+			vfx.get_parent().remove_child(vfx)
+		parent.add_child(vfx)
+	vfx.global_position = world_pos
+	vfx.visible = true
+	vfx.play_effect(effect_name, facing, duration, target_scale, spin_rad)
 
 
 func play_effect(
@@ -22,6 +56,7 @@ func play_effect(
 	if TEXTURES.has(effect_name):
 		sprite.texture = TEXTURES[effect_name]
 	sprite.flip_h = facing < 0
+	sprite.rotation = 0.0
 	scale = target_scale * 0.72
 	modulate = Color(1.0, 1.0, 1.0, 1.0)
 
@@ -31,4 +66,12 @@ func play_effect(
 	tween.tween_property(self, "modulate:a", 0.0, duration).set_delay(duration * 0.3)
 	if spin_rad != 0.0:
 		tween.tween_property(sprite, "rotation", spin_rad * facing, duration)
-	tween.chain().tween_callback(queue_free)
+	tween.chain().tween_callback(_recycle)
+
+
+func _recycle() -> void:
+	visible = false
+	if _pool.size() < MAX_POOL_SIZE:
+		_pool.append(self)
+	else:
+		queue_free()

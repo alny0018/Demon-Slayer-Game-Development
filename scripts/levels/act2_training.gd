@@ -23,6 +23,7 @@ var in_mountain_zone: bool = false
 
 func _on_act_ready() -> void:
 	GameState.current_act = 2
+	_setup_act2_pacing()
 	mountain_sprite.modulate.a = 0.0
 
 	urokodaki_npc.dialogue_lines = [
@@ -118,6 +119,27 @@ func _on_sabito_trigger_entered(body: Node2D) -> void:
 		{"speaker": "Sabito", "text": "Slow, weak, and immature! How do you expect to cut a boulder with movements like that?"},
 		{"speaker": "Tanjiro Kamado", "text": "I won't give up! Watch how far six months of training have brought me!"},
 	])
+
+
+func _setup_act2_pacing() -> void:
+	register_checkpoint(560.0, 300.0, "Temple Courtyard")
+	register_checkpoint(1280.0, 300.0, "Mt. Sagiri Base Camp")
+
+	add_ambush_encounter(420.0, "act2_wave_1", [
+		{"kind": "purple_demon", "pos": Vector2(560.0, 290.0), "patrol": 110.0},
+		{"kind": "red_demon", "pos": Vector2(660.0, 290.0), "patrol": 120.0},
+		{"kind": "red_demon", "pos": Vector2(760.0, 290.0), "patrol": 130.0},
+	], "Clear the demons prowling the Temple Courtyard!")
+	add_ambush_encounter(980.0, "act2_wave_2", [
+		{"kind": "red_demon", "pos": Vector2(1100.0, 290.0), "patrol": 130.0},
+		{"kind": "red_demon", "pos": Vector2(1220.0, 290.0), "patrol": 130.0},
+		{"kind": "blood_demon", "pos": Vector2(1320.0, 290.0), "patrol": 120.0},
+	], "Survive Urokodaki's Mountain Gauntlet!")
+	add_ambush_encounter(1480.0, "act2_wave_3", [
+		{"kind": "blood_demon", "pos": Vector2(1600.0, 290.0), "patrol": 120.0},
+		{"kind": "red_demon", "pos": Vector2(1700.0, 290.0), "patrol": 140.0},
+		{"kind": "red_demon", "pos": Vector2(1780.0, 290.0), "patrol": 140.0},
+	], "Defeat the final mountain pack before Sabito's arena!")
 
 
 func _on_sabito_defeated(_enemy: Node2D) -> void:

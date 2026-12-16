@@ -42,6 +42,17 @@ extends CanvasLayer
 @onready var retry_btn: Button = $ModalOverlay/EndPanel/Margin/VBox/BtnRow/RetryBtn
 @onready var title_btn: Button = $ModalOverlay/EndPanel/Margin/VBox/BtnRow/TitleBtn
 
+@onready var pause_panel: PanelContainer = $ModalOverlay/PausePanel
+@onready var pause_summary: Label = $ModalOverlay/PausePanel/Margin/VBox/PauseSummary
+@onready var resume_btn: Button = $ModalOverlay/PausePanel/Margin/VBox/ResumeBtn
+@onready var pause_save_load_btn: Button = $ModalOverlay/PausePanel/Margin/VBox/SaveLoadBtn
+@onready var pause_options_btn: Button = $ModalOverlay/PausePanel/Margin/VBox/OptionsBtn
+@onready var pause_controls_btn: Button = $ModalOverlay/PausePanel/Margin/VBox/ControlsBtn
+@onready var pause_restart_btn: Button = $ModalOverlay/PausePanel/Margin/VBox/RestartBtn
+@onready var pause_main_menu_btn: Button = $ModalOverlay/PausePanel/Margin/VBox/MainMenuBtn
+
+@onready var menu_modals: Control = $MenuModals
+
 @onready var controls_label: Label = $HudRoot/ControlsBar
 
 var pending_lines: Array = []
@@ -50,11 +61,17 @@ var shop_unlocked_here: bool = false
 
 
 func _ready() -> void:
+	var shared_theme := UITheme.get_theme()
+	$HudRoot.theme = shared_theme
+	dialogue_panel.theme = shared_theme
+	modal_overlay.theme = shared_theme
+
 	dialogue_panel.visible = false
 	boss_panel.visible = false
 	modal_overlay.visible = false
 	upgrade_panel.visible = false
 	end_panel.visible = false
+	pause_panel.visible = false
 	_ignore_mouse_recursive(dialogue_panel)
 
 	GameState.stats_changed.connect(_refresh_hud)
@@ -85,6 +102,14 @@ func _ready() -> void:
 	retry_btn.pressed.connect(_on_retry_pressed)
 	title_btn.pressed.connect(_on_title_pressed)
 
+	resume_btn.pressed.connect(_close_modals)
+	pause_save_load_btn.pressed.connect(func() -> void: menu_modals.open_save_load(true))
+	pause_options_btn.pressed.connect(func() -> void: menu_modals.open_options())
+	pause_controls_btn.pressed.connect(func() -> void: menu_modals.open_controls())
+	pause_restart_btn.pressed.connect(_on_retry_pressed)
+	pause_main_menu_btn.pressed.connect(_on_title_pressed)
+	menu_modals.save_loaded.connect(func() -> void: _close_modals())
+
 	_refresh_hud()
 	_on_objective_changed(GameState.current_objective)
 
@@ -105,7 +130,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_advance_dialogue()
 		return
 
-	if event.is_action_pressed("open_skills") and not end_panel.visible:
+	if event.is_action_pressed("open_skills") and not end_panel.visible and not pause_panel.visible and not menu_modals.is_any_open():
 		get_viewport().set_input_as_handled()
 		if upgrade_panel.visible:
 			_close_modals()
@@ -115,9 +140,11 @@ func _unhandled_input(event: InputEvent) -> void:
 
 	if event.is_action_pressed("pause_game"):
 		get_viewport().set_input_as_handled()
-		if upgrade_panel.visible:
+		if menu_modals.is_any_open():
+			menu_modals.close_all()
+		elif upgrade_panel.visible:
 			_close_modals()
-		elif end_panel.visible and end_title.text == "Paused":
+		elif pause_panel.visible:
 			_close_modals()
 		elif not end_panel.visible:
 			_show_pause_menu()
@@ -202,6 +229,7 @@ func open_skills_menu(with_shop: bool) -> void:
 	modal_overlay.visible = true
 	upgrade_panel.visible = true
 	end_panel.visible = false
+	pause_panel.visible = false
 	_refresh_upgrade_panel()
 
 
@@ -263,18 +291,23 @@ func _close_modals() -> void:
 	modal_overlay.visible = false
 	upgrade_panel.visible = false
 	end_panel.visible = false
+	pause_panel.visible = false
+	if menu_modals.is_any_open():
+		menu_modals.close_all()
 
 
 func _show_pause_menu() -> void:
 	GameState.menu_open = true
 	modal_overlay.visible = true
 	upgrade_panel.visible = false
-	end_panel.visible = true
-	end_title.text = "Paused"
-	end_body.text = "Act %d — Level %d  |  Demons Slain: %d  |  Gold: %dG\nPress Esc to resume." % [
-		GameState.current_act, GameState.level, GameState.demons_slain, GameState.gold
+	end_panel.visible = false
+	pause_panel.visible = true
+	pause_summary.text = "Act %d — Lv.%d  |  Playtime: %s  |  Gold: %dG" % [
+		GameState.current_act,
+		GameState.level,
+		GameState.format_playtime(GameState.playtime_seconds),
+		GameState.gold,
 	]
-	retry_btn.text = "Restart Act"
 
 
 func _on_player_died() -> void:
@@ -282,6 +315,7 @@ func _on_player_died() -> void:
 	GameState.menu_open = true
 	modal_overlay.visible = true
 	upgrade_panel.visible = false
+	pause_panel.visible = false
 	end_panel.visible = true
 	end_title.text = "You Were Overwhelmed..."
 	end_body.text = "Do not give up—Nezuko is counting on you!\nRetry Act %d with your current level and upgrades." % GameState.current_act
@@ -292,6 +326,7 @@ func show_victory_screen() -> void:
 	GameState.menu_open = true
 	modal_overlay.visible = true
 	upgrade_panel.visible = false
+	pause_panel.visible = false
 	end_panel.visible = true
 	end_title.text = "Demon Slayer Corps — Journey Milestone Complete!"
 	end_body.text = (

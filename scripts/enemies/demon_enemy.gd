@@ -2,23 +2,25 @@ extends CharacterBody2D
 
 signal defeated(enemy: Node2D)
 
-const VFX_SCENE := preload("res://scenes/vfx/vfx_effect.tscn")
 const GRAVITY := 980.0
+const CULL_DISTANCE_X := 950.0
+
+static var _frames_cache: Dictionary = {}
 
 const CONFIGS := {
 	"purple_demon": {
 		"title": "Lesser Demon",
 		"tex": preload("res://Assets/Effects/demon_footsoldier_purple_sheet.png"),
-		"frame_size": Vector2i(64, 60),
-		"idle": [0, 1], "walk": [2, 3, 4, 5], "attack": [6, 7, 8], "hurt": [9],
+		"frame_size": Vector2i(54, 52),
+		"idle": [0], "walk": [0, 1, 2, 3], "attack": [2, 3], "hurt": [0],
 		"hp": 55.0, "damage": 12.0, "speed": 78.0, "exp": 35, "gold": 18,
 		"attack_range": 42.0, "aggro_range": 240.0, "vfx": "blood_slash", "scale": 1.0, "boss": false,
 	},
 	"red_demon": {
 		"title": "Crimson Demon",
 		"tex": preload("res://Assets/Effects/demon_footsoldier_red_sheet.png"),
-		"frame_size": Vector2i(64, 60),
-		"idle": [0, 1], "walk": [2, 3, 4, 5], "attack": [6, 7, 8], "hurt": [9],
+		"frame_size": Vector2i(54, 52),
+		"idle": [0], "walk": [0, 1, 2, 3], "attack": [2, 3], "hurt": [0],
 		"hp": 85.0, "damage": 16.0, "speed": 108.0, "exp": 55, "gold": 28,
 		"attack_range": 44.0, "aggro_range": 270.0, "vfx": "blood_slash", "scale": 1.0, "boss": false,
 	},
@@ -33,8 +35,8 @@ const CONFIGS := {
 	"hand_demon": {
 		"title": "Hand Demon — Final Selection Boss",
 		"tex": preload("res://Assets/Effects/meat_eater_sheet.png"),
-		"frame_size": Vector2i(96, 80),
-		"idle": [0, 1], "walk": [2, 3, 4, 5], "attack": [6, 7, 8], "hurt": [9],
+		"frame_size": Vector2i(54, 52),
+		"idle": [0], "walk": [0, 1, 2, 3], "attack": [2, 3], "hurt": [0],
 		"hp": 460.0, "damage": 26.0, "speed": 88.0, "exp": 320, "gold": 220,
 		"attack_range": 72.0, "aggro_range": 460.0, "vfx": "explosion", "scale": 1.35, "boss": true,
 	},
@@ -89,6 +91,7 @@ var state_timer: float = 0.0
 var attack_cooldown: float = 0.0
 var boss_announced: bool = false
 var struck_this_swing: bool = false
+var _player_ref: Node2D = null
 
 
 func _ready() -> void:
@@ -115,19 +118,20 @@ func _apply_config() -> void:
 
 	var sprite_scale: float = cfg["scale"]
 	anim.scale = Vector2(sprite_scale, sprite_scale)
+	anim.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	var frame_size: Vector2i = cfg["frame_size"]
 	anim.position = Vector2(0.0, -float(frame_size.y) * 0.5 * sprite_scale)
+	anim.modulate = Color.WHITE
 
-	if enemy_kind == "hand_demon":
-		anim.modulate = Color(0.86, 1.0, 0.86)
-
-	var frames := SpriteFrames.new()
-	var tex: Texture2D = cfg["tex"]
-	_add_anim(frames, "idle", tex, frame_size, cfg["idle"], 5.0, true)
-	_add_anim(frames, "walk", tex, frame_size, cfg["walk"], 8.0, true)
-	_add_anim(frames, "attack", tex, frame_size, cfg["attack"], 10.0, false)
-	_add_anim(frames, "hurt", tex, frame_size, cfg["hurt"], 6.0, false)
-	anim.sprite_frames = frames
+	if not _frames_cache.has(enemy_kind):
+		var frames := SpriteFrames.new()
+		var tex: Texture2D = cfg["tex"]
+		_add_anim(frames, "idle", tex, frame_size, cfg["idle"], 5.0, true)
+		_add_anim(frames, "walk", tex, frame_size, cfg["walk"], 8.0, true)
+		_add_anim(frames, "attack", tex, frame_size, cfg["attack"], 10.0, false)
+		_add_anim(frames, "hurt", tex, frame_size, cfg["hurt"], 6.0, false)
+		_frames_cache[enemy_kind] = frames
+	anim.sprite_frames = _frames_cache[enemy_kind]
 	anim.play("idle")
 
 	if is_boss:
@@ -167,6 +171,10 @@ func _physics_process(delta: float) -> void:
 	if state == "dead":
 		return
 
+	var player := _get_player()
+	if not is_boss and player != null and absf(player.global_position.x - global_position.x) > CULL_DISTANCE_X:
+		return
+
 	if not is_on_floor():
 		velocity.y = minf(velocity.y + GRAVITY * delta, 780.0)
 
@@ -178,7 +186,6 @@ func _physics_process(delta: float) -> void:
 		return
 
 	attack_cooldown = maxf(0.0, attack_cooldown - delta)
-	var player := _get_player()
 
 	match state:
 		"hurt":
@@ -191,7 +198,7 @@ func _physics_process(delta: float) -> void:
 			velocity.x = move_toward(velocity.x, 0.0, 600.0 * delta)
 			anim.modulate = Color(1.35, 0.75, 0.75) if int(state_timer * 20.0) % 2 == 0 else Color.WHITE
 			if state_timer <= 0.0:
-				anim.modulate = Color(0.86, 1.0, 0.86) if enemy_kind == "hand_demon" else Color.WHITE
+				anim.modulate = Color.WHITE
 				_enter_strike()
 		"strike":
 			state_timer -= delta
@@ -335,14 +342,10 @@ func _die() -> void:
 
 
 func _get_player() -> Node2D:
-	return get_tree().get_first_node_in_group("player") as Node2D
+	if _player_ref == null or not is_instance_valid(_player_ref):
+		_player_ref = get_tree().get_first_node_in_group("player") as Node2D
+	return _player_ref
 
 
 func _spawn_vfx(effect_name: String, world_pos: Vector2, dir: int, duration: float, vfx_scale: Vector2) -> void:
-	var root := get_tree().current_scene
-	if root == null:
-		return
-	var vfx := VFX_SCENE.instantiate()
-	root.add_child(vfx)
-	vfx.global_position = world_pos
-	vfx.play_effect(effect_name, dir, duration, vfx_scale)
+	VFXEffect.spawn(get_tree().current_scene, effect_name, world_pos, dir, duration, vfx_scale)

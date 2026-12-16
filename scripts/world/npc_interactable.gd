@@ -9,10 +9,10 @@ const CONFIGS := {
 	"sabito": {"tex": preload("res://Assets/Characters/sabito_sheet.png"), "size": Vector2i(54, 52), "frames": 4, "fps": 4.0, "scale": 1.0, "linear": false},
 	"giyu": {"tex": preload("res://Assets/Characters/giyu_sheet.png"), "size": Vector2i(54, 52), "frames": 4, "fps": 3.5, "scale": 1.0, "linear": false},
 	"twins": {"tex": preload("res://Assets/Characters/twins_sheet.png"), "size": Vector2i(54, 52), "frames": 2, "fps": 2.5, "scale": 1.0, "linear": false},
-	"zenitsu": {"tex": preload("res://Assets/Characters/zenitsu_sheet.png"), "size": Vector2i(256, 256), "frames": 4, "fps": 4.0, "scale": 0.24, "linear": true},
-	"kanao": {"tex": preload("res://Assets/Characters/kanao_sheet.png"), "size": Vector2i(256, 256), "frames": 4, "fps": 4.0, "scale": 0.24, "linear": true},
-	"genya": {"tex": preload("res://Assets/Characters/genya_sheet.png"), "size": Vector2i(92, 52), "frames": 4, "fps": 3.5, "scale": 1.0, "linear": false},
-	"boulder": {"tex": preload("res://Assets/Effects/boulder_sheet.png"), "size": Vector2i(96, 80), "frames": 2, "fps": 0.0, "scale": 1.0, "linear": false},
+	"zenitsu": {"tex": preload("res://Assets/Characters/zenitsu_sheet.png"), "size": Vector2i(54, 52), "frames": 4, "fps": 4.0, "scale": 1.0},
+	"kanao": {"tex": preload("res://Assets/Characters/kanao_sheet.png"), "size": Vector2i(54, 52), "frames": 4, "fps": 4.0, "scale": 1.0},
+	"genya": {"tex": preload("res://Assets/Characters/genya_sheet.png"), "size": Vector2i(92, 52), "frames": 4, "fps": 3.5, "scale": 1.0},
+	"boulder": {"tex": preload("res://Assets/Effects/boulder_sheet.png"), "size": Vector2i(96, 80), "frames": 2, "fps": 0.0, "scale": 1.0},
 }
 
 @export var npc_kind: String = "urokodaki"
@@ -48,7 +48,6 @@ func _setup_visuals() -> void:
 	var count: int = cfg["frames"]
 	var fps: float = cfg["fps"]
 	var sprite_scale: float = float(cfg.get("scale", 1.0))
-	var use_linear: bool = bool(cfg.get("linear", false))
 
 	var sf := SpriteFrames.new()
 	sf.add_animation("idle")
@@ -71,9 +70,8 @@ func _setup_visuals() -> void:
 
 	anim.sprite_frames = sf
 	anim.scale = Vector2(sprite_scale, sprite_scale)
-	anim.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR if use_linear else CanvasItem.TEXTURE_FILTER_NEAREST
-	var y_offset := 3.0 if sprite_scale < 1.0 else 0.0
-	anim.position = Vector2(0.0, -float(frame_size.y) * 0.5 * sprite_scale + y_offset)
+	anim.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	anim.position = Vector2(0.0, -float(frame_size.y) * 0.5 * sprite_scale)
 	anim.flip_h = flip_sprite
 	anim.play("idle")
 

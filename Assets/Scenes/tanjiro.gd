@@ -8,7 +8,7 @@ const COYOTE_DURATION := 0.11
 const JUMP_BUFFER_DURATION := 0.12
 const DASH_SPEED := 520.0
 const DASH_DURATION := 0.16
-const DROP_THROUGH_DURATION := 0.20
+const DROP_THROUGH_DURATION := 0.24
 
 @onready var anim: AnimatedSprite2D = $AnimatedSprite2D
 @onready var sword_hitbox: Area2D = $SwordHitbox
@@ -98,16 +98,16 @@ func _physics_process(delta: float) -> void:
 		if GameState.use_onigiri():
 			_spawn_floating_text("+50 HP", Color(0.45, 1.0, 0.55))
 
-	# Drop down through one-way upper platforms
-	if is_on_floor() and Input.is_action_just_pressed("move_down") and _is_standing_on_one_way():
+	# Drop down through one-way upper platforms (Down or Down + Jump)
+	var drop_requested := Input.is_action_just_pressed("move_down") or (Input.is_action_pressed("move_down") and Input.is_action_just_pressed("jump"))
+	if is_on_floor() and drop_requested and _is_standing_on_one_way():
 		drop_through_timer = DROP_THROUGH_DURATION
 		set_collision_mask_value(7, false)
 		global_position.y += 2.0
 		velocity.y = maxf(velocity.y, 40.0)
 		coyote_timer = 0.0
-
-	# Jump buffer
-	if Input.is_action_just_pressed("jump"):
+		jump_buffer_timer = 0.0
+	elif Input.is_action_just_pressed("jump"):
 		jump_buffer_timer = JUMP_BUFFER_DURATION
 
 	# Dash

@@ -3,18 +3,7 @@
 [ext_resource type="Script" path="res://scripts/ui/title_screen.gd" id="1_title"]
 [ext_resource type="Texture2D" path="res://Assets/Background/act1_village_1920x1080.png" id="2_bg"]
 [ext_resource type="Texture2D" path="res://Assets/Characters/tanjiro_idle_sheet.png" id="3_tanjiro"]
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_card"]
-bg_color = Color(0.06, 0.07, 0.12, 0.88)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.28, 0.72, 0.92, 0.9)
-corner_radius_top_left = 10
-corner_radius_top_right = 10
-corner_radius_bottom_right = 10
-corner_radius_bottom_left = 10
+[ext_resource type="PackedScene" path="res://scenes/ui/menu_modals.tscn" id="4_modals"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_t0"]
 atlas = ExtResource("3_tanjiro")
@@ -90,20 +79,19 @@ grow_horizontal = 2
 grow_vertical = 2
 
 [node name="Panel" type="PanelContainer" parent="CenterBox"]
-custom_minimum_size = Vector2(620, 440)
+custom_minimum_size = Vector2(560, 470)
 layout_mode = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_card")
 
 [node name="Margin" type="MarginContainer" parent="CenterBox/Panel"]
 layout_mode = 2
 theme_override_constants/margin_left = 30
-theme_override_constants/margin_top = 24
+theme_override_constants/margin_top = 22
 theme_override_constants/margin_right = 30
-theme_override_constants/margin_bottom = 24
+theme_override_constants/margin_bottom = 22
 
 [node name="VBox" type="VBoxContainer" parent="CenterBox/Panel/Margin"]
 layout_mode = 2
-theme_override_constants/separation = 14
+theme_override_constants/separation = 12
 
 [node name="Title" type="Label" parent="CenterBox/Panel/Margin/VBox"]
 layout_mode = 2
@@ -115,54 +103,97 @@ horizontal_alignment = 1
 [node name="Subtitle" type="Label" parent="CenterBox/Panel/Margin/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.98, 0.86, 0.56, 1)
-theme_override_font_sizes/font_size = 18
-text = "Tanjiro's Journey  —  2D Action Platformer (Group 6)"
+theme_override_font_sizes/font_size = 17
+text = "Tanjiro's Journey  —  2D Action Platformer"
 horizontal_alignment = 1
 
 [node name="PreviewHolder" type="Control" parent="CenterBox/Panel/Margin/VBox"]
-custom_minimum_size = Vector2(0, 74)
+custom_minimum_size = Vector2(0, 72)
 layout_mode = 2
 
 [node name="TanjiroPreview" type="AnimatedSprite2D" parent="CenterBox/Panel/Margin/VBox/PreviewHolder"]
 texture_filter = 1
-position = Vector2(280, 38)
+position = Vector2(240, 36)
 scale = Vector2(1.5, 1.5)
 sprite_frames = SubResource("SpriteFrames_title_tanjiro")
 animation = &"idle"
 autoplay = "idle"
 
-[node name="BtnCol" type="VBoxContainer" parent="CenterBox/Panel/Margin/VBox"]
+[node name="MainCol" type="VBoxContainer" parent="CenterBox/Panel/Margin/VBox"]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="StartBtn" type="Button" parent="CenterBox/Panel/Margin/VBox/BtnCol"]
+[node name="ContinueBtn" type="Button" parent="CenterBox/Panel/Margin/VBox/MainCol"]
 custom_minimum_size = Vector2(0, 38)
 layout_mode = 2
 theme_override_font_sizes/font_size = 16
-text = "Start Journey — Act I: Kamado Village & Giyu"
+text = "Continue"
 
-[node name="Act2Btn" type="Button" parent="CenterBox/Panel/Margin/VBox/BtnCol"]
-custom_minimum_size = Vector2(0, 34)
+[node name="PlayBtn" type="Button" parent="CenterBox/Panel/Margin/VBox/MainCol"]
+custom_minimum_size = Vector2(0, 38)
 layout_mode = 2
-theme_override_font_sizes/font_size = 14
-text = "Select Act II: Temple Demon & Mt. Sagiri Training"
+theme_override_font_sizes/font_size = 16
+text = "Play New Game"
 
-[node name="Act3Btn" type="Button" parent="CenterBox/Panel/Margin/VBox/BtnCol"]
-custom_minimum_size = Vector2(0, 34)
+[node name="SaveLoadBtn" type="Button" parent="CenterBox/Panel/Margin/VBox/MainCol"]
+custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
-theme_override_font_sizes/font_size = 14
-text = "Select Act III: Final Selection (Wisteria Forest & Hand Demon)"
+theme_override_font_sizes/font_size = 15
+text = "Save / Load"
 
-[node name="QuitBtn" type="Button" parent="CenterBox/Panel/Margin/VBox/BtnCol"]
-custom_minimum_size = Vector2(0, 32)
+[node name="OptionsBtn" type="Button" parent="CenterBox/Panel/Margin/VBox/MainCol"]
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "Options"
+
+[node name="ControlsBtn" type="Button" parent="CenterBox/Panel/Margin/VBox/MainCol"]
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "Controls"
+
+[node name="QuitBtn" type="Button" parent="CenterBox/Panel/Margin/VBox/MainCol"]
+custom_minimum_size = Vector2(0, 34)
 layout_mode = 2
 theme_override_font_sizes/font_size = 14
 text = "Quit"
 
-[node name="ControlsHelp" type="Label" parent="CenterBox/Panel/Margin/VBox"]
+[node name="ActCol" type="VBoxContainer" parent="CenterBox/Panel/Margin/VBox"]
+visible = false
 layout_mode = 2
-theme_override_colors/font_color = Color(0.82, 0.88, 0.96, 0.92)
-theme_override_font_sizes/font_size = 12
-text = "Controls: A/D or Arrows = Move | Space/W = Jump | J/Click = Sword Slash | K = Water Surface Slash
-L = Water Wheel (Unlockable) | Shift = Dash | H = Onigiri Heal | E = Talk/Shop | U = Upgrades"
+theme_override_constants/separation = 10
+
+[node name="ActHeader" type="Label" parent="CenterBox/Panel/Margin/VBox/ActCol"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.86, 0.48, 1)
+theme_override_font_sizes/font_size = 15
+text = "Select Starting Chapter"
 horizontal_alignment = 1
+
+[node name="Act1Btn" type="Button" parent="CenterBox/Panel/Margin/VBox/ActCol"]
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "Act I: Kamado Village & Giyu (Recommended)"
+
+[node name="Act2Btn" type="Button" parent="CenterBox/Panel/Margin/VBox/ActCol"]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "Act II: Temple Demon & Mt. Sagiri Training"
+
+[node name="Act3Btn" type="Button" parent="CenterBox/Panel/Margin/VBox/ActCol"]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "Act III: Final Selection (Wisteria Forest & Hand Demon)"
+
+[node name="ActBackBtn" type="Button" parent="CenterBox/Panel/Margin/VBox/ActCol"]
+custom_minimum_size = Vector2(0, 34)
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "Back"
+
+[node name="MenuModals" parent="." instance=ExtResource("4_modals")]
+layout_mode = 1

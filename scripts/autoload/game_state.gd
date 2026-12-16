@@ -19,6 +19,16 @@ const ACT_SCENES := {
 	3: "res://scenes/levels/act3_wisteria.tscn",
 }
 
+const ACT_NAMES := {
+	1: "Act I: Kamado Village",
+	2: "Act II: Mt. Sagiri",
+	3: "Act III: Final Selection",
+}
+
+const SAVE_DIR := "user://saves"
+const SAVE_SLOTS := 3
+const SETTINGS_PATH := "user://settings.cfg"
+
 var current_act: int = 1
 var current_objective: String = "Speak with the villagers or head right to confront Giyu."
 var dialogue_active: bool = false
@@ -53,6 +63,12 @@ var breath: float = 100.0
 var flags: Dictionary = {}
 var is_loading_save: bool = false
 var pending_player_position: Vector2 = Vector2.INF
+var playtime_seconds: float = 0.0
+
+# Audio volume settings (linear 0.0 .. 1.0)
+var master_volume: float = 1.0
+var music_volume: float = 0.8
+var sfx_volume: float = 0.9
 
 # Procedural sound effects (no audio files needed)
 const SFX_RATE := 22050
@@ -63,8 +79,18 @@ var _sfx_next: int = 0
 
 func _ready() -> void:
 	_setup_input_actions()
+	_setup_audio_buses()
+	load_settings()
 	_setup_sfx_players()
 	reset_vitals()
+
+
+func _process(delta: float) -> void:
+	if menu_open or hp <= 0.0:
+		return
+	var scene := get_tree().current_scene
+	if scene != null and scene.scene_file_path in ACT_SCENES.values():
+		playtime_seconds += delta
 
 
 func _setup_input_actions() -> void:
@@ -166,6 +192,7 @@ func reset_for_new_game(start_act: int = 1) -> void:
 	flags.clear()
 	is_loading_save = false
 	pending_player_position = Vector2.INF
+	playtime_seconds = 0.0
 
 	# Give appropriate baseline progression when jumping straight to Act II or III
 	if start_act == 2:
@@ -354,10 +381,67 @@ func clear_pending_load() -> void:
 # ---------------------------------------------------------------------------
 # Sound effects (generated in code, so no .wav/.ogg files are required)
 # ---------------------------------------------------------------------------
+func _setup_audio_buses() -> void:
+	for bus_name: String in ["Music", "SFX"]:
+		if AudioServer.get_bus_index(bus_name) == -1:
+			var idx := AudioServer.bus_count
+			AudioServer.add_bus(idx)
+			AudioServer.set_bus_name(idx, bus_name)
+			AudioServer.set_bus_send(idx, "Master")
+
+
+func set_bus_volume(bus_name: String, linear: float, persist: bool = true) -> void:
+	var clamped := clampf(linear, 0.0, 1.0)
+	match bus_name:
+		"Master":
+			master_volume = clamped
+		"Music":
+			music_volume = clamped
+		"SFX":
+			sfx_volume = clamped
+	var idx := AudioServer.get_bus_index(bus_name)
+	if idx != -1:
+		AudioServer.set_bus_mute(idx, clamped <= 0.001)
+		AudioServer.set_bus_volume_db(idx, linear_to_db(maxf(clamped, 0.0001)))
+	if persist:
+		save_settings()
+
+
+func get_bus_volume(bus_name: String) -> float:
+	match bus_name:
+		"Master":
+			return master_volume
+		"Music":
+			return music_volume
+		"SFX":
+			return sfx_volume
+	return 1.0
+
+
+func save_settings() -> void:
+	var cfg := ConfigFile.new()
+	cfg.set_value("audio", "master_volume", master_volume)
+	cfg.set_value("audio", "music_volume", music_volume)
+	cfg.set_value("audio", "sfx_volume", sfx_volume)
+	cfg.save(SETTINGS_PATH)
+
+
+func load_settings() -> void:
+	var cfg := ConfigFile.new()
+	if cfg.load(SETTINGS_PATH) == OK:
+		master_volume = float(cfg.get_value("audio", "master_volume", 1.0))
+		music_volume = float(cfg.get_value("audio", "music_volume", 0.8))
+		sfx_volume = float(cfg.get_value("audio", "sfx_volume", 0.9))
+	set_bus_volume("Master", master_volume, false)
+	set_bus_volume("Music", music_volume, false)
+	set_bus_volume("SFX", sfx_volume, false)
+
+
 func _setup_sfx_players() -> void:
 	for i in range(6):
 		var p := AudioStreamPlayer.new()
-		p.volume_db = -10.0
+		p.bus = "SFX"
+		p.volume_db = -6.0
 		add_child(p)
 		_sfx_players.append(p)
 
@@ -412,3 +496,159 @@ func _make_sfx(sfx_name: String) -> AudioStreamWAV:
 	wav.stereo = false
 	wav.data = data
 	return wav
+
+
+# ---------------------------------------------------------------------------
+# Save / Load persistence (user://saves/slot_<N>.json)
+# ---------------------------------------------------------------------------
+static func format_playtime(total_seconds: float) -> String:
+	var total := maxi(0, int(floor(total_seconds)))
+	var hours := total / 3600
+	var minutes := (total % 3600) / 60
+	var seconds := total % 60
+	return "%02d:%02d:%02d" % [hours, minutes, seconds]
+
+
+func get_save_path(slot: int) -> String:
+	return "%s/slot_%d.json" % [SAVE_DIR, slot]
+
+
+func get_slot_info(slot: int) -> Dictionary:
+	if slot < 1 or slot > SAVE_SLOTS:
+		return {"slot": slot, "empty": true}
+	var path := get_save_path(slot)
+	if not FileAccess.file_exists(path):
+		return {"slot": slot, "empty": true}
+	var f := FileAccess.open(path, FileAccess.READ)
+	if f == null:
+		return {"slot": slot, "empty": true}
+	var parsed: Variant = JSON.parse_string(f.get_as_text())
+	f.close()
+	if not (parsed is Dictionary):
+		return {"slot": slot, "empty": true}
+	var data: Dictionary = parsed
+	data["slot"] = slot
+	data["empty"] = false
+	return data
+
+
+func get_all_save_slots() -> Array[Dictionary]:
+	var slots: Array[Dictionary] = []
+	for i in range(1, SAVE_SLOTS + 1):
+		slots.append(get_slot_info(i))
+	return slots
+
+
+func has_any_save() -> bool:
+	return get_most_recent_slot() != -1
+
+
+func get_most_recent_slot() -> int:
+	var best_slot := -1
+	var best_time := -1.0
+	for i in range(1, SAVE_SLOTS + 1):
+		var info := get_slot_info(i)
+		if not info.get("empty", true):
+			var unix_t := float(info.get("saved_unix", 0.0))
+			if unix_t >= best_time:
+				best_time = unix_t
+				best_slot = i
+	return best_slot
+
+
+func save_to_slot(slot: int) -> bool:
+	if slot < 1 or slot > SAVE_SLOTS:
+		return false
+	DirAccess.make_dir_recursive_absolute(SAVE_DIR)
+
+	var player_pos := {"valid": false, "x": 0.0, "y": 0.0}
+	var player := get_tree().get_first_node_in_group("player") as Node2D
+	if player != null:
+		player_pos = {"valid": true, "x": player.global_position.x, "y": player.global_position.y}
+
+	var payload := {
+		"version": 1,
+		"slot": slot,
+		"act": current_act,
+		"act_name": ACT_NAMES.get(current_act, "Act %d" % current_act),
+		"level": level,
+		"playtime_seconds": playtime_seconds,
+		"timestamp": Time.get_datetime_string_from_system(false, true),
+		"saved_unix": Time.get_unix_time_from_system(),
+		"objective": current_objective,
+		"exp": exp,
+		"exp_to_next": exp_to_next,
+		"gold": gold,
+		"skill_points": skill_points,
+		"demons_slain": demons_slain,
+		"vitality_rank": vitality_rank,
+		"sword_rank": sword_rank,
+		"breathing_rank": breathing_rank,
+		"agility_rank": agility_rank,
+		"water_wheel_unlocked": water_wheel_unlocked,
+		"black_nichirin_unlocked": black_nichirin_unlocked,
+		"onigiri_count": onigiri_count,
+		"weapon_bonus_damage": weapon_bonus_damage,
+		"hp": hp,
+		"breath": breath,
+		"flags": flags.duplicate(true),
+		"player_position": player_pos,
+	}
+
+	var f := FileAccess.open(get_save_path(slot), FileAccess.WRITE)
+	if f == null:
+		return false
+	f.store_string(JSON.stringify(payload, "\t"))
+	f.close()
+	return true
+
+
+func load_from_slot(slot: int) -> bool:
+	var data := get_slot_info(slot)
+	if data.get("empty", true):
+		return false
+	var act_num := int(data.get("act", 1))
+	if not ACT_SCENES.has(act_num):
+		return false
+
+	current_act = act_num
+	current_objective = str(data.get("objective", current_objective))
+	level = int(data.get("level", 1))
+	exp = int(data.get("exp", 0))
+	exp_to_next = int(data.get("exp_to_next", 100))
+	gold = int(data.get("gold", 40))
+	skill_points = int(data.get("skill_points", 0))
+	demons_slain = int(data.get("demons_slain", 0))
+	vitality_rank = int(data.get("vitality_rank", 0))
+	sword_rank = int(data.get("sword_rank", 0))
+	breathing_rank = int(data.get("breathing_rank", 0))
+	agility_rank = int(data.get("agility_rank", 0))
+	water_wheel_unlocked = bool(data.get("water_wheel_unlocked", false))
+	black_nichirin_unlocked = bool(data.get("black_nichirin_unlocked", false))
+	onigiri_count = int(data.get("onigiri_count", 2))
+	weapon_bonus_damage = int(data.get("weapon_bonus_damage", 0))
+	playtime_seconds = float(data.get("playtime_seconds", 0.0))
+
+	hp = clampf(float(data.get("hp", get_max_hp())), 1.0, get_max_hp())
+	breath = clampf(float(data.get("breath", get_max_breath())), 0.0, get_max_breath())
+
+	var saved_flags: Variant = data.get("flags", {})
+	flags = saved_flags.duplicate(true) if saved_flags is Dictionary else {}
+
+	var pos_dict: Variant = data.get("player_position", {})
+	if pos_dict is Dictionary and bool(pos_dict.get("valid", false)):
+		pending_player_position = Vector2(float(pos_dict.get("x", 0.0)), float(pos_dict.get("y", 0.0)))
+	else:
+		pending_player_position = Vector2.INF
+
+	is_loading_save = true
+	stats_changed.emit()
+	go_to_act(current_act)
+	return true
+
+
+func delete_slot(slot: int) -> bool:
+	var path := get_save_path(slot)
+	if not FileAccess.file_exists(path):
+		return false
+	return DirAccess.remove_absolute(path) == OK

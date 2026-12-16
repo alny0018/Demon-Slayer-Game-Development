@@ -1,5 +1,7 @@
 class_name LevelBase
-extends Node2D 
+extends Node2D
+
+const ENEMY_SCENE := preload("res://scenes/enemies/demon_enemy.tscn")
 
 @export var stage_width: float = 2200.0
 @export var stage_top: float = 0.0
@@ -94,3 +96,119 @@ func _decorate_platform_group(node_name: String, is_one_way: bool) -> void:
 				bottom_line.color = Color(platform_top_color.r, platform_top_color.g, platform_top_color.b, 0.35)
 				bottom_line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 				child.add_child(bottom_line)
+
+
+func register_checkpoint(x_pos: float, y_pos: float, label: String) -> void:
+	var area := Area2D.new()
+	area.position = Vector2(x_pos, y_pos)
+	area.collision_layer = 0
+	area.collision_mask = 2
+
+	var col := CollisionShape2D.new()
+	var shape := RectangleShape2D.new()
+	shape.size = Vector2(48.0, 96.0)
+	col.shape = shape
+	area.add_child(col)
+
+	var post := ColorRect.new()
+	post.position = Vector2(-3.0, -44.0)
+	post.size = Vector2(6.0, 44.0)
+	post.color = Color(0.28, 0.22, 0.16, 0.9)
+	post.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	area.add_child(post)
+
+	var lantern := ColorRect.new()
+	lantern.position = Vector2(-7.0, -54.0)
+	lantern.size = Vector2(14.0, 14.0)
+	lantern.color = Color(0.35, 0.85, 1.0, 0.85)
+	lantern.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	area.add_child(lantern)
+
+	area.body_entered.connect(func(body: Node2D) -> void:
+		if not body.is_in_group("player"):
+			return
+		area.set_deferred("monitoring", false)
+		last_safe_pos = Vector2(x_pos, y_pos - 16.0)
+		lantern.color = Color(0.98, 0.88, 0.4, 1.0)
+		GameState.heal(20.0)
+		GameState.breath = minf(GameState.get_max_breath(), GameState.breath + 30.0)
+		GameState.stats_changed.emit()
+		GameState.floating_text_requested.emit(Vector2(x_pos, y_pos - 68.0), "Checkpoint: %s" % label, Color(0.45, 0.92, 1.0))
+	)
+	add_child(area)
+
+
+func spawn_enemy(kind: String, pos: Vector2, patrol_dist: float = 110.0) -> CharacterBody2D:
+	var enemy := ENEMY_SCENE.instantiate() as CharacterBody2D
+	enemy.set("enemy_kind", kind)
+	enemy.set("patrol_distance", patrol_dist)
+	enemy.position = pos
+	var parent_node := get_node_or_null("Enemies")
+	if parent_node == null:
+		parent_node = self
+	parent_node.add_child(enemy)
+	return enemy
+
+
+func add_ambush_encounter(trigger_x: float, flag_name: String, specs: Array, objective_text: String = "") -> void:
+	if GameState.get_flag(flag_name, false):
+		return
+	var area := Area2D.new()
+	area.position = Vector2(trigger_x, 200.0)
+	area.collision_layer = 0
+	area.collision_mask = 2
+
+	var col := CollisionShape2D.new()
+	var shape := RectangleShape2D.new()
+	shape.size = Vector2(40.0, 420.0)
+	col.shape = shape
+	area.add_child(col)
+
+	area.body_entered.connect(func(body: Node2D) -> void:
+		if not body.is_in_group("player"):
+			return
+		area.set_deferred("monitoring", false)
+		GameState.set_flag(flag_name, true)
+		for spec: Dictionary in specs:
+			spawn_enemy(str(spec.get("kind", "purple_demon")), spec.get("pos", Vector2(trigger_x + 140.0, 280.0)), float(spec.get("patrol", 120.0)))
+		if objective_text != "":
+			GameState.set_objective(objective_text)
+		GameState.floating_text_requested.emit(body.global_position + Vector2(0.0, -56.0), "Demon Ambush!", Color(1.0, 0.45, 0.45))
+	)
+	add_child(area)
+
+
+func start_wave_survival(waves: Array, on_complete: Callable, wave_prefix: String = "Wave") -> void:
+	if waves.is_empty():
+		on_complete.call()
+		return
+	_run_wave_index(waves, 0, on_complete, wave_prefix)
+
+
+func _run_wave_index(waves: Array, idx: int, on_complete: Callable, wave_prefix: String) -> void:
+	if idx >= waves.size():
+		on_complete.call()
+		return
+	var wave: Dictionary = waves[idx]
+	var specs: Array = wave.get("enemies", [])
+	var title: String = str(wave.get("title", "%s %d/%d" % [wave_prefix, idx + 1, waves.size()]))
+	var obj: String = str(wave.get("objective", "Defeat all demons (%s)!" % title))
+	GameState.set_objective(obj)
+	if player != null:
+		GameState.floating_text_requested.emit(player.global_position + Vector2(0.0, -64.0), title, Color(1.0, 0.78, 0.35))
+
+	var remaining := [0]
+	for spec: Dictionary in specs:
+		remaining[0] += 1
+		var enemy := spawn_enemy(str(spec.get("kind", "purple_demon")), spec.get("pos", Vector2(400.0, 280.0)), float(spec.get("patrol", 140.0)))
+		enemy.defeated.connect(func(_e: Node2D) -> void:
+			remaining[0] -= 1
+			if remaining[0] <= 0:
+				var timer := get_tree().create_timer(1.6)
+				timer.timeout.connect(func() -> void:
+					GameState.heal(15.0)
+					GameState.breath = minf(GameState.get_max_breath(), GameState.breath + 35.0)
+					GameState.stats_changed.emit()
+					_run_wave_index(waves, idx + 1, on_complete, wave_prefix)
+				)
+		, CONNECT_ONE_SHOT)
