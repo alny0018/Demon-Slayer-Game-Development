@@ -18,7 +18,7 @@ extends Control
 
 
 func _ready() -> void:
-	theme = UITheme.get_theme()
+	GameManager.clear_pause_reasons()
 	_refresh_continue_button()
 
 	continue_btn.pressed.connect(_on_continue_pressed)
@@ -47,12 +47,12 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _refresh_continue_button() -> void:
-	var recent_slot := GameState.get_most_recent_slot()
+	var recent_slot := SaveManager.get_most_recent_slot()
 	if recent_slot == -1:
 		continue_btn.disabled = true
 		continue_btn.text = "Continue (No Saved Game)"
 	else:
-		var info := GameState.get_slot_info(recent_slot)
+		var info := SaveManager.get_slot_info(recent_slot)
 		var act_num := int(info.get("act", 1))
 		var lv := int(info.get("level", 1))
 		continue_btn.disabled = false
@@ -65,11 +65,11 @@ func _show_act_select(show_acts: bool) -> void:
 
 
 func _on_continue_pressed() -> void:
-	var recent_slot := GameState.get_most_recent_slot()
+	var recent_slot := SaveManager.get_most_recent_slot()
 	if recent_slot != -1:
-		GameState.load_from_slot(recent_slot)
+		SaveManager.load_from_slot(recent_slot)
 
 
 func _launch_act(act_num: int) -> void:
 	GameState.reset_for_new_game(act_num)
-	GameState.go_to_act(act_num)
+	GameManager.go_to_act(act_num)

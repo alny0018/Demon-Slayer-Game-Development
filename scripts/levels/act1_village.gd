@@ -15,7 +15,7 @@ func _on_act_ready() -> void:
 	nezuko_npc.dialogue_lines = [
 		{"speaker": "Nezuko Kamado", "text": "Mmmph...! (Nezuko grips your haori tightly.)"},
 		{"speaker": "Tanjiro Kamado", "text": "Hold on, Nezuko! I'll find a way to turn you back into a human!"},
-	]	
+	]
 
 	if GameState.get_flag("act1_giyu_defeated", false):
 		giyu_started = true
@@ -34,6 +34,10 @@ func _on_act_ready() -> void:
 
 	if GameState.is_loading_save:
 		GameState.set_objective(GameState.current_objective)
+		if player != null and player.global_position.x >= giyu_trigger.global_position.x - 20.0:
+			giyu_started = true
+			giyu_trigger.monitoring = false
+			giyu_boss.set_combat_active(true)
 		return
 
 	GameState.set_objective("Reach Giyu at the snowy bridge. (Move: A/D, Drop: S, Jump: Space, Slash: J, Water Slash: K)")
@@ -58,6 +62,8 @@ func _on_giyu_trigger_entered(body: Node2D) -> void:
 
 
 func _start_giyu_fight() -> void:
+	if not is_instance_valid(giyu_boss):
+		return
 	GameState.set_objective("Spar with Giyu Tomioka and prove your resolve!")
 	giyu_boss.set_combat_active(true)
 
@@ -75,7 +81,7 @@ func _on_giyu_defeated(_enemy: Node2D) -> void:
 
 func _setup_act1_pacing() -> void:
 	register_checkpoint(620.0, 300.0, "Snowy Trail")
-	register_checkpoint(1340.0, 300.0, "Frozen Bridge Approach")
+	register_checkpoint(1380.0, 300.0, "Frozen Bridge Approach")
 
 	add_ambush_encounter(420.0, "act1_wave_1", [
 		{"kind": "purple_demon", "pos": Vector2(560.0, 290.0), "patrol": 110.0},

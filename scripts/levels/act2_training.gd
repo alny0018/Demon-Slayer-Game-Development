@@ -1,7 +1,5 @@
 extends "res://scripts/levels/level_base.gd"
 
-const VFX_SCENE := preload("res://scenes/vfx/vfx_effect.tscn")
-
 @onready var temple_sprite: Sprite2D = $ParallaxBackground/ParallaxLayer/TempleSprite
 @onready var mountain_sprite: Sprite2D = $ParallaxBackground/ParallaxLayer/MountainSprite
 
@@ -19,12 +17,14 @@ var temple_started: bool = false
 var sabito_started: bool = false
 var boulder_cut: bool = false
 var in_mountain_zone: bool = false
+var _bg_tween: Tween = null
 
 
 func _on_act_ready() -> void:
 	GameState.current_act = 2
 	_setup_act2_pacing()
-	mountain_sprite.modulate.a = 0.0
+	in_mountain_zone = player != null and player.global_position.x > 840.0
+	mountain_sprite.modulate.a = 1.0 if in_mountain_zone else 0.0
 
 	urokodaki_npc.dialogue_lines = [
 		{"speaker": "Sakonji Urokodaki", "text": "Your sense of smell will reveal hidden traps on Mount Sagiri. Prepare yourself before ascending."},
@@ -63,6 +63,14 @@ func _on_act_ready() -> void:
 
 	if GameState.is_loading_save:
 		GameState.set_objective(GameState.current_objective)
+		if player != null and not temple_started and player.global_position.x >= temple_trigger.global_position.x - 20.0:
+			temple_started = true
+			temple_trigger.monitoring = false
+			temple_demon.set_combat_active(true)
+		if player != null and not sabito_started and player.global_position.x >= sabito_trigger.global_position.x - 20.0:
+			sabito_started = true
+			sabito_trigger.monitoring = false
+			sabito_boss.set_combat_active(true)
 		return
 
 	GameState.set_objective("Investigate the glowing temple ahead and defeat the Temple Demon.")
@@ -78,8 +86,10 @@ func _process(_delta: float) -> void:
 	var should_be_mountain := player.global_position.x > 840.0
 	if should_be_mountain != in_mountain_zone:
 		in_mountain_zone = should_be_mountain
-		var tw := create_tween()
-		tw.tween_property(mountain_sprite, "modulate:a", 1.0 if in_mountain_zone else 0.0, 0.7)
+		if _bg_tween != null and _bg_tween.is_valid():
+			_bg_tween.kill()
+		_bg_tween = create_tween()
+		_bg_tween.tween_property(mountain_sprite, "modulate:a", 1.0 if in_mountain_zone else 0.0, 0.7)
 
 
 func _on_temple_trigger_entered(body: Node2D) -> void:
@@ -88,7 +98,8 @@ func _on_temple_trigger_entered(body: Node2D) -> void:
 	temple_started = true
 	temple_trigger.set_deferred("monitoring", false)
 	GameState.dialogue_finished.connect(func() -> void:
-		temple_demon.set_combat_active(true)
+		if is_instance_valid(temple_demon):
+			temple_demon.set_combat_active(true)
 	, CONNECT_ONE_SHOT)
 	GameState.start_dialogue([
 		{"speaker": "Temple Demon", "text": "Fresh prey walking straight into my temple?! You smell delicious!"},
@@ -112,8 +123,9 @@ func _on_sabito_trigger_entered(body: Node2D) -> void:
 	sabito_started = true
 	sabito_trigger.set_deferred("monitoring", false)
 	GameState.dialogue_finished.connect(func() -> void:
-		GameState.set_objective("Defeat Sabito in sparring to prove your Water Breathing!")
-		sabito_boss.set_combat_active(true)
+		if is_instance_valid(sabito_boss):
+			GameState.set_objective("Defeat Sabito in sparring to prove your Water Breathing!")
+			sabito_boss.set_combat_active(true)
 	, CONNECT_ONE_SHOT)
 	GameState.start_dialogue([
 		{"speaker": "Sabito", "text": "Slow, weak, and immature! How do you expect to cut a boulder with movements like that?"},
@@ -123,7 +135,7 @@ func _on_sabito_trigger_entered(body: Node2D) -> void:
 
 func _setup_act2_pacing() -> void:
 	register_checkpoint(560.0, 300.0, "Temple Courtyard")
-	register_checkpoint(1280.0, 300.0, "Mt. Sagiri Base Camp")
+	register_checkpoint(1120.0, 300.0, "Mt. Sagiri Base Camp")
 
 	add_ambush_encounter(420.0, "act2_wave_1", [
 		{"kind": "purple_demon", "pos": Vector2(560.0, 290.0), "patrol": 110.0},
@@ -135,7 +147,7 @@ func _setup_act2_pacing() -> void:
 		{"kind": "red_demon", "pos": Vector2(1220.0, 290.0), "patrol": 130.0},
 		{"kind": "blood_demon", "pos": Vector2(1320.0, 290.0), "patrol": 120.0},
 	], "Survive Urokodaki's Mountain Gauntlet!")
-	add_ambush_encounter(1480.0, "act2_wave_3", [
+	add_ambush_encounter(1530.0, "act2_wave_3", [
 		{"kind": "blood_demon", "pos": Vector2(1600.0, 290.0), "patrol": 120.0},
 		{"kind": "red_demon", "pos": Vector2(1700.0, 290.0), "patrol": 140.0},
 		{"kind": "red_demon", "pos": Vector2(1780.0, 290.0), "patrol": 140.0},
@@ -161,10 +173,7 @@ func _on_boulder_interacted(_npc: Node2D) -> void:
 	boulder_cut = true
 	GameState.set_flag("act2_boulder_cut", true)
 	boulder_npc.set_boulder_sliced()
-	var vfx := VFX_SCENE.instantiate()
-	add_child(vfx)
-	vfx.global_position = boulder_npc.global_position + Vector2(0.0, -38.0)
-	vfx.play_effect("water_slash", 1, 0.4, Vector2(1.3, 1.3))
+	VFXEffect.spawn(self, "water_slash", boulder_npc.global_position + Vector2(0.0, -38.0), 1, 0.4, Vector2(1.3, 1.3))
 
 	GameState.add_rewards(100, 60, false)
 	next_portal.locked = false

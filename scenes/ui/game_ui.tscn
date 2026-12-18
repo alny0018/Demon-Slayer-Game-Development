@@ -51,6 +51,7 @@ corner_radius_bottom_right = 3
 corner_radius_bottom_left = 3
 
 [node name="GameUI" type="CanvasLayer"]
+process_mode = 3
 layer = 20
 script = ExtResource("1_ui")
 

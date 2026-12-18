@@ -1,6 +1,9 @@
+class_name DemonEnemy
 extends CharacterBody2D
 
 signal defeated(enemy: Node2D)
+
+enum State { PATROL, CHASE, WINDUP, STRIKE, RECOVER, HURT, DEAD }
 
 const GRAVITY := 980.0
 const CULL_DISTANCE_X := 950.0
@@ -44,7 +47,7 @@ const CONFIGS := {
 		"title": "Giyu Tomioka — Water Hashira",
 		"tex": preload("res://Assets/Characters/giyu_sheet.png"),
 		"frame_size": Vector2i(54, 52),
-		"idle": [0], "walk": [0, 1], "attack": [2, 3], "hurt": [0],
+		"idle": [0, 1], "walk": [2, 3, 4, 5], "attack": [6, 7], "hurt": [8],
 		"hp": 140.0, "damage": 13.0, "speed": 115.0, "exp": 80, "gold": 45,
 		"attack_range": 48.0, "aggro_range": 380.0, "vfx": "water_slash", "scale": 1.05, "boss": true,
 	},
@@ -52,7 +55,7 @@ const CONFIGS := {
 		"title": "Sabito — Guardian of Mt. Sagiri",
 		"tex": preload("res://Assets/Characters/sabito_sheet.png"),
 		"frame_size": Vector2i(54, 52),
-		"idle": [0], "walk": [0, 1], "attack": [2, 3], "hurt": [0],
+		"idle": [0, 1], "walk": [2, 3, 4, 5], "attack": [6, 7], "hurt": [8],
 		"hp": 210.0, "damage": 18.0, "speed": 135.0, "exp": 130, "gold": 80,
 		"attack_range": 48.0, "aggro_range": 400.0, "vfx": "hit", "scale": 1.05, "boss": true,
 	},
@@ -86,17 +89,23 @@ var display_title: String = "Demon"
 
 var spawn_x: float = 0.0
 var facing: int = -1
-var state: String = "patrol" # patrol, chase, windup, strike, recover, hurt, dead
+var state: State = State.PATROL
 var state_timer: float = 0.0
 var attack_cooldown: float = 0.0
 var boss_announced: bool = false
 var struck_this_swing: bool = false
 var _player_ref: Node2D = null
+var _attack_shape_base_x: float = 26.0
+
+
+static func clear_cache() -> void:
+	_frames_cache.clear()
 
 
 func _ready() -> void:
 	add_to_group("enemies")
 	spawn_x = global_position.x
+	_attack_shape_base_x = absf(attack_shape.position.x)
 	attack_shape.disabled = true
 	attack_hitbox.body_entered.connect(_on_attack_body_entered)
 	_apply_config()
@@ -162,23 +171,30 @@ func _add_anim(
 
 func set_combat_active(enabled: bool) -> void:
 	active_combat = enabled
-	if enabled and is_boss and not boss_announced:
+	if not enabled:
+		attack_shape.set_deferred("disabled", true)
+		anim.modulate = Color.WHITE
+	elif is_boss and not boss_announced:
 		boss_announced = true
 		GameState.boss_started.emit(display_title, max_hp)
 
 
 func _physics_process(delta: float) -> void:
-	if state == "dead":
+	if state == State.DEAD:
 		return
 
 	var player := _get_player()
 	if not is_boss and player != null and absf(player.global_position.x - global_position.x) > CULL_DISTANCE_X:
+		attack_shape.set_deferred("disabled", true)
+		anim.modulate = Color.WHITE
 		return
 
 	if not is_on_floor():
 		velocity.y = minf(velocity.y + GRAVITY * delta, 780.0)
 
-	if GameState.dialogue_active or GameState.menu_open or not active_combat:
+	if GameState.dialogue_active or GameManager.is_paused() or not active_combat:
+		attack_shape.set_deferred("disabled", true)
+		anim.modulate = Color.WHITE
 		velocity.x = move_toward(velocity.x, 0.0, 600.0 * delta)
 		move_and_slide()
 		if anim.animation != &"idle":
@@ -188,32 +204,32 @@ func _physics_process(delta: float) -> void:
 	attack_cooldown = maxf(0.0, attack_cooldown - delta)
 
 	match state:
-		"hurt":
+		State.HURT:
 			state_timer -= delta
 			velocity.x = move_toward(velocity.x, 0.0, 480.0 * delta)
 			if state_timer <= 0.0:
-				state = "chase"
-		"windup":
+				state = State.CHASE
+		State.WINDUP:
 			state_timer -= delta
 			velocity.x = move_toward(velocity.x, 0.0, 600.0 * delta)
 			anim.modulate = Color(1.35, 0.75, 0.75) if int(state_timer * 20.0) % 2 == 0 else Color.WHITE
 			if state_timer <= 0.0:
 				anim.modulate = Color.WHITE
 				_enter_strike()
-		"strike":
+		State.STRIKE:
 			state_timer -= delta
 			velocity.x = move_toward(velocity.x, 0.0, 450.0 * delta)
 			if state_timer <= 0.0:
 				attack_shape.disabled = true
-				state = "recover"
+				state = State.RECOVER
 				state_timer = 0.35 if is_boss else 0.5
-		"recover":
+		State.RECOVER:
 			state_timer -= delta
 			velocity.x = move_toward(velocity.x, 0.0, 600.0 * delta)
 			if anim.animation != &"idle":
 				anim.play(&"idle")
 			if state_timer <= 0.0:
-				state = "chase"
+				state = State.CHASE
 		_:
 			_process_movement_ai(player)
 
@@ -233,7 +249,7 @@ func _process_movement_ai(player: Node2D) -> void:
 
 			facing = 1 if dx >= 0.0 else -1
 			if dist <= attack_range and attack_cooldown <= 0.0:
-				state = "windup"
+				state = State.WINDUP
 				state_timer = 0.28 if is_boss else 0.36
 				anim.play(&"attack")
 				return
@@ -268,7 +284,7 @@ func _can_step_forward() -> bool:
 
 
 func _enter_strike() -> void:
-	state = "strike"
+	state = State.STRIKE
 	state_timer = 0.22
 	attack_cooldown = 0.85 if is_boss else 1.25
 	struck_this_swing = false
@@ -279,11 +295,12 @@ func _enter_strike() -> void:
 
 func _apply_facing() -> void:
 	anim.flip_h = facing < 0
-	attack_hitbox.scale.x = float(facing)
+	attack_hitbox.scale.x = 1.0
+	attack_shape.position.x = _attack_shape_base_x * float(facing)
 
 
 func _on_attack_body_entered(body: Node2D) -> void:
-	if struck_this_swing or state != "strike":
+	if struck_this_swing or state != State.STRIKE:
 		return
 	if body.is_in_group("player") and body.has_method("take_damage"):
 		struck_this_swing = true
@@ -291,10 +308,10 @@ func _on_attack_body_entered(body: Node2D) -> void:
 
 
 func take_damage(amount: float, hit_dir: int, knockback: float = 150.0) -> void:
-	if state == "dead":
+	if state == State.DEAD or not active_combat:
 		return
 	hp = maxf(0.0, hp - amount)
-	attack_shape.disabled = true
+	attack_shape.set_deferred("disabled", true)
 
 	if is_boss:
 		if not boss_announced:
@@ -311,7 +328,7 @@ func take_damage(amount: float, hit_dir: int, knockback: float = 150.0) -> void:
 		_die()
 		return
 
-	state = "hurt"
+	state = State.HURT
 	state_timer = 0.22
 	velocity.x = float(hit_dir) * knockback * (0.45 if is_boss else 1.0)
 	velocity.y = -110.0 if not is_boss else -45.0
@@ -319,8 +336,8 @@ func take_damage(amount: float, hit_dir: int, knockback: float = 150.0) -> void:
 
 
 func _die() -> void:
-	state = "dead"
-	attack_shape.disabled = true
+	state = State.DEAD
+	attack_shape.set_deferred("disabled", true)
 	body_shape.set_deferred("disabled", true)
 	hp_bar_bg.visible = false
 	if is_boss and boss_announced:

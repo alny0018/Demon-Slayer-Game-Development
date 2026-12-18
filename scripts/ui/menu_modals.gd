@@ -29,7 +29,6 @@ var _syncing_sliders: bool = false
 
 
 func _ready() -> void:
-	theme = UITheme.get_theme()
 	visible = false
 	save_load_panel.visible = false
 	options_panel.visible = false
@@ -42,7 +41,7 @@ func _ready() -> void:
 	master_slider.value_changed.connect(func(v: float) -> void: _on_volume_changed("Master", v))
 	music_slider.value_changed.connect(func(v: float) -> void: _on_volume_changed("Music", v))
 	sfx_slider.value_changed.connect(func(v: float) -> void: _on_volume_changed("SFX", v))
-	test_sfx_btn.pressed.connect(func() -> void: GameState.play_sfx("water"))
+	test_sfx_btn.pressed.connect(func() -> void: GameManager.play_sfx("water"))
 	reset_audio_btn.pressed.connect(_on_reset_audio)
 
 	_build_controls_guide()
@@ -88,7 +87,7 @@ func _refresh_save_slots() -> void:
 	for child in slots_container.get_children():
 		child.queue_free()
 
-	for info: Dictionary in GameState.get_all_save_slots():
+	for info: Dictionary in SaveManager.get_all_save_slots():
 		var slot: int = int(info.get("slot", 1))
 		var is_empty: bool = bool(info.get("empty", true))
 
@@ -155,8 +154,8 @@ func _refresh_save_slots() -> void:
 
 
 func _on_save_slot(slot: int) -> void:
-	if GameState.save_to_slot(slot):
-		GameState.play_sfx("water")
+	if SaveManager.save_to_slot(slot):
+		GameManager.play_sfx("water")
 		save_status_label.text = "Saved progress to Slot %d." % slot
 		_refresh_save_slots()
 	else:
@@ -164,23 +163,23 @@ func _on_save_slot(slot: int) -> void:
 
 
 func _on_load_slot(slot: int) -> void:
-	if GameState.load_from_slot(slot):
+	if SaveManager.load_from_slot(slot):
 		save_loaded.emit()
 	else:
 		save_status_label.text = "Could not load Slot %d." % slot
 
 
 func _on_delete_slot(slot: int) -> void:
-	if GameState.delete_slot(slot):
+	if SaveManager.delete_slot(slot):
 		save_status_label.text = "Deleted Slot %d." % slot
 		_refresh_save_slots()
 
 
 func _sync_volume_sliders() -> void:
 	_syncing_sliders = true
-	master_slider.value = round(GameState.master_volume * 100.0)
-	music_slider.value = round(GameState.music_volume * 100.0)
-	sfx_slider.value = round(GameState.sfx_volume * 100.0)
+	master_slider.value = round(GameManager.master_volume * 100.0)
+	music_slider.value = round(GameManager.music_volume * 100.0)
+	sfx_slider.value = round(GameManager.sfx_volume * 100.0)
 	_update_volume_labels()
 	_syncing_sliders = false
 
@@ -188,16 +187,14 @@ func _sync_volume_sliders() -> void:
 func _on_volume_changed(bus_name: String, slider_val: float) -> void:
 	if _syncing_sliders:
 		return
-	GameState.set_bus_volume(bus_name, slider_val / 100.0, true)
+	GameManager.set_bus_volume(bus_name, slider_val / 100.0, true)
 	_update_volume_labels()
 
 
 func _on_reset_audio() -> void:
-	GameState.set_bus_volume("Master", 1.0, false)
-	GameState.set_bus_volume("Music", 0.8, false)
-	GameState.set_bus_volume("SFX", 0.9, true)
+	GameManager.reset_audio_defaults()
 	_sync_volume_sliders()
-	GameState.play_sfx("water")
+	GameManager.play_sfx("water")
 
 
 func _update_volume_labels() -> void:

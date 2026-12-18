@@ -21,9 +21,11 @@ func _ready() -> void:
 	if player != null and player.has_method("set_camera_limits"):
 		player.set_camera_limits(0, int(stage_top), int(stage_width), int(stage_bottom))
 	var saved_pos := GameState.consume_pending_player_position()
+	var saved_safe := GameState.consume_pending_safe_position()
 	if saved_pos != Vector2.INF and player != null:
 		player.global_position = saved_pos
-		last_safe_pos = saved_pos
+	if saved_safe != Vector2.INF:
+		last_safe_pos = saved_safe
 	_on_act_ready()
 	GameState.clear_pending_load()
 
@@ -186,6 +188,8 @@ func start_wave_survival(waves: Array, on_complete: Callable, wave_prefix: Strin
 
 
 func _run_wave_index(waves: Array, idx: int, on_complete: Callable, wave_prefix: String) -> void:
+	if not is_inside_tree() or GameState.hp <= 0.0:
+		return
 	if idx >= waves.size():
 		on_complete.call()
 		return
@@ -204,8 +208,12 @@ func _run_wave_index(waves: Array, idx: int, on_complete: Callable, wave_prefix:
 		enemy.defeated.connect(func(_e: Node2D) -> void:
 			remaining[0] -= 1
 			if remaining[0] <= 0:
-				var timer := get_tree().create_timer(1.6)
+				if not is_inside_tree() or GameState.hp <= 0.0:
+					return
+				var timer := get_tree().create_timer(1.6, false)
 				timer.timeout.connect(func() -> void:
+					if not is_inside_tree() or GameState.hp <= 0.0:
+						return
 					GameState.heal(15.0)
 					GameState.breath = minf(GameState.get_max_breath(), GameState.breath + 35.0)
 					GameState.stats_changed.emit()

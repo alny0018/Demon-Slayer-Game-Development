@@ -58,13 +58,17 @@ extends CanvasLayer
 var pending_lines: Array = []
 var line_index: int = 0
 var shop_unlocked_here: bool = false
+var _is_victory_screen: bool = false
+var _death_timer: Timer = null
 
 
 func _ready() -> void:
-	var shared_theme := UITheme.get_theme()
-	$HudRoot.theme = shared_theme
-	dialogue_panel.theme = shared_theme
-	modal_overlay.theme = shared_theme
+	_death_timer = Timer.new()
+	_death_timer.one_shot = true
+	_death_timer.wait_time = 0.65
+	_death_timer.process_mode = Node.PROCESS_MODE_PAUSABLE
+	_death_timer.timeout.connect(_show_death_screen)
+	add_child(_death_timer)
 
 	dialogue_panel.visible = false
 	boss_panel.visible = false
@@ -106,7 +110,7 @@ func _ready() -> void:
 	pause_save_load_btn.pressed.connect(func() -> void: menu_modals.open_save_load(true))
 	pause_options_btn.pressed.connect(func() -> void: menu_modals.open_options())
 	pause_controls_btn.pressed.connect(func() -> void: menu_modals.open_controls())
-	pause_restart_btn.pressed.connect(_on_retry_pressed)
+	pause_restart_btn.pressed.connect(_on_restart_act_pressed)
 	pause_main_menu_btn.pressed.connect(_on_title_pressed)
 	menu_modals.save_loaded.connect(func() -> void: _close_modals())
 
@@ -225,7 +229,8 @@ func open_mentor_shop() -> void:
 
 func open_skills_menu(with_shop: bool) -> void:
 	shop_unlocked_here = with_shop
-	GameState.menu_open = true
+	GameManager.pause("skills")
+	GameManager.resume("pause")
 	modal_overlay.visible = true
 	upgrade_panel.visible = true
 	end_panel.visible = false
@@ -264,8 +269,9 @@ func _refresh_upgrade_panel() -> void:
 
 	shop_col.visible = true
 	shop_note_label.text = "Spend Gold with Mentor Urokodaki:" if shop_unlocked_here else "Visit Urokodaki or a Supply Shrine to buy items:"
+	var full_vitals := GameState.hp >= GameState.get_max_hp() and GameState.breath >= GameState.get_max_breath()
 	buy_onigiri_btn.disabled = (not shop_unlocked_here) or GameState.gold < 25
-	buy_rest_btn.disabled = (not shop_unlocked_here) or GameState.gold < 35
+	buy_rest_btn.disabled = (not shop_unlocked_here) or GameState.gold < 35 or full_vitals
 	buy_blade_btn.disabled = (not shop_unlocked_here) or GameState.gold < 60
 	buy_scroll_btn.disabled = (not shop_unlocked_here) or GameState.gold < 75
 	if GameState.water_wheel_unlocked:
@@ -287,17 +293,19 @@ func _buy(item_id: String) -> void:
 
 
 func _close_modals() -> void:
-	GameState.menu_open = false
 	modal_overlay.visible = false
 	upgrade_panel.visible = false
 	end_panel.visible = false
 	pause_panel.visible = false
 	if menu_modals.is_any_open():
 		menu_modals.close_all()
+	GameManager.resume("skills")
+	GameManager.resume("pause")
+	GameManager.resume("end_screen")
 
 
 func _show_pause_menu() -> void:
-	GameState.menu_open = true
+	GameManager.pause("pause")
 	modal_overlay.visible = true
 	upgrade_panel.visible = false
 	end_panel.visible = false
@@ -311,8 +319,15 @@ func _show_pause_menu() -> void:
 
 
 func _on_player_died() -> void:
-	await get_tree().create_timer(0.65).timeout
-	GameState.menu_open = true
+	if _death_timer != null:
+		_death_timer.start()
+
+
+func _show_death_screen() -> void:
+	if not is_inside_tree() or GameState.hp > 0.0:
+		return
+	_is_victory_screen = false
+	GameManager.pause("end_screen")
 	modal_overlay.visible = true
 	upgrade_panel.visible = false
 	pause_panel.visible = false
@@ -323,7 +338,8 @@ func _on_player_died() -> void:
 
 
 func show_victory_screen() -> void:
-	GameState.menu_open = true
+	_is_victory_screen = true
+	GameManager.pause("end_screen")
 	modal_overlay.visible = true
 	upgrade_panel.visible = false
 	pause_panel.visible = false
@@ -338,19 +354,23 @@ func show_victory_screen() -> void:
 
 
 func _on_retry_pressed() -> void:
-	GameState.menu_open = false
-	GameState.reset_vitals()
-	if end_title.text.begins_with("Demon Slayer Corps"):
+	if _is_victory_screen:
+		_is_victory_screen = false
 		GameState.reset_for_new_game(1)
-		GameState.go_to_act(1)
+		GameManager.go_to_act(1)
 	else:
-		GameState.go_to_act(GameState.current_act)
+		_on_restart_act_pressed()
+
+
+func _on_restart_act_pressed() -> void:
+	GameState.clear_act_flags(GameState.current_act)
+	GameState.reset_vitals()
+	GameManager.go_to_act(GameState.current_act)
 
 
 func _on_title_pressed() -> void:
-	GameState.menu_open = false
-	GameState.dialogue_active = false
-	get_tree().change_scene_to_file("res://scenes/ui/title_screen.tscn")
+	_is_victory_screen = false
+	GameManager.go_to_title()
 
 
 func _on_boss_started(b_name: String, max_hp: float) -> void:

@@ -17,6 +17,8 @@ static var _pool: Array[VFXEffect] = []
 
 @onready var sprite: Sprite2D = $Sprite2D
 
+var _active_tween: Tween = null
+
 
 static func spawn(
 	parent: Node,
@@ -46,6 +48,16 @@ static func spawn(
 	vfx.play_effect(effect_name, facing, duration, target_scale, spin_rad)
 
 
+static func clear_pool() -> void:
+	for vfx: VFXEffect in _pool:
+		if is_instance_valid(vfx):
+			if vfx._active_tween != null and vfx._active_tween.is_valid():
+				vfx._active_tween.kill()
+			vfx._active_tween = null
+			vfx.queue_free()
+	_pool.clear()
+
+
 func play_effect(
 	effect_name: String,
 	facing: int = 1,
@@ -53,6 +65,8 @@ func play_effect(
 	target_scale: Vector2 = Vector2.ONE,
 	spin_rad: float = 0.0
 ) -> void:
+	if _active_tween != null and _active_tween.is_valid():
+		_active_tween.kill()
 	if TEXTURES.has(effect_name):
 		sprite.texture = TEXTURES[effect_name]
 	sprite.flip_h = facing < 0
@@ -60,16 +74,17 @@ func play_effect(
 	scale = target_scale * 0.72
 	modulate = Color(1.0, 1.0, 1.0, 1.0)
 
-	var tween := create_tween()
-	tween.set_parallel(true)
-	tween.tween_property(self, "scale", target_scale * 1.15, duration * 0.55).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tween.tween_property(self, "modulate:a", 0.0, duration).set_delay(duration * 0.3)
+	_active_tween = create_tween()
+	_active_tween.set_parallel(true)
+	_active_tween.tween_property(self, "scale", target_scale * 1.15, duration * 0.55).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_active_tween.tween_property(self, "modulate:a", 0.0, duration).set_delay(duration * 0.3)
 	if spin_rad != 0.0:
-		tween.tween_property(sprite, "rotation", spin_rad * facing, duration)
-	tween.chain().tween_callback(_recycle)
+		_active_tween.tween_property(sprite, "rotation", spin_rad * facing, duration)
+	_active_tween.chain().tween_callback(_recycle)
 
 
 func _recycle() -> void:
+	_active_tween = null
 	visible = false
 	if _pool.size() < MAX_POOL_SIZE:
 		_pool.append(self)

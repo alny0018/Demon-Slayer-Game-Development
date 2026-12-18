@@ -1,5 +1,7 @@
 extends "res://scripts/levels/level_base.gd"
 
+const HAND_ARENA_X := 2360.0
+
 @onready var twins_npc: Node2D = $NPCs/TwinsNpc
 @onready var zenitsu_npc: Node2D = $NPCs/ZenitsuNpc
 @onready var kanao_npc: Node2D = $NPCs/KanaoNpc
@@ -16,7 +18,7 @@ var boss_started: bool = false
 func _on_act_ready() -> void:
 	GameState.current_act = 3
 	_setup_act3_pacing()
-	nezuko_reunion.visible = false
+	nezuko_reunion.set_interactable_enabled(false)
 
 	twins_npc.dialogue_lines = [
 		{"speaker": "Kiriya & Kanata", "text": "Welcome to Mount Fujikasane. Beyond the wisteria border, captured demons roam freely."},
@@ -42,7 +44,7 @@ func _on_act_ready() -> void:
 		boss_started = true
 		hand_trigger.monitoring = false
 		hand_demon.queue_free()
-		nezuko_reunion.visible = true
+		nezuko_reunion.set_interactable_enabled(true)
 		if GameState.is_loading_save:
 			GameState.set_objective(GameState.current_objective)
 		else:
@@ -55,6 +57,13 @@ func _on_act_ready() -> void:
 
 	if GameState.is_loading_save:
 		GameState.set_objective(GameState.current_objective)
+		if player != null and player.global_position.x >= hand_trigger.global_position.x - 20.0:
+			boss_started = true
+			hand_trigger.monitoring = false
+			if GameState.get_flag("act3_nights_cleared", false):
+				hand_demon.set_combat_active(true)
+			else:
+				_start_seven_nights_survival()
 		return
 
 	GameState.set_objective("Speak with the Final Selection candidates, then hunt the demons in the Wisteria Forest.")
@@ -81,7 +90,7 @@ func _on_hand_trigger_entered(body: Node2D) -> void:
 
 
 func _start_seven_nights_survival() -> void:
-	var px := hand_demon.global_position.x
+	var px := hand_demon.global_position.x if is_instance_valid(hand_demon) else HAND_ARENA_X
 	var nights: Array = [
 		{
 			"title": "Night 1 of 7 — Wisteria Perimeter",
@@ -152,8 +161,9 @@ func _start_seven_nights_survival() -> void:
 
 func _start_hand_demon_boss() -> void:
 	GameState.dialogue_finished.connect(func() -> void:
-		GameState.set_objective("Night 7 of 7: Defeat the Hand Demon with Water Breathing!")
-		hand_demon.set_combat_active(true)
+		if is_instance_valid(hand_demon):
+			GameState.set_objective("Night 7 of 7: Defeat the Hand Demon with Water Breathing!")
+			hand_demon.set_combat_active(true)
 	, CONNECT_ONE_SHOT)
 	GameState.start_dialogue([
 		{"speaker": "Hand Demon", "text": "Aha! Another fox mask from Urokodaki! I loved devouring Sabito and Makomo!"},
@@ -165,7 +175,7 @@ func _on_hand_demon_defeated(_enemy: Node2D) -> void:
 	GameState.set_flag("act3_hand_demon_defeated", true)
 	GameState.black_nichirin_unlocked = true
 	GameState.stats_changed.emit()
-	nezuko_reunion.visible = true
+	nezuko_reunion.set_interactable_enabled(true)
 	GameState.set_objective("Final Selection Complete!")
 
 	GameState.dialogue_finished.connect(func() -> void:

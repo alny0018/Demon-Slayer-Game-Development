@@ -11,6 +11,8 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if GameState.dialogue_active or GameManager.is_paused():
+		return
 	if cooldown > 0.0:
 		cooldown = maxf(0.0, cooldown - delta)
 	var player := get_tree().get_first_node_in_group("player") as Node2D
@@ -20,7 +22,7 @@ func _process(delta: float) -> void:
 
 
 func _on_body_entered(body: Node2D) -> void:
-	if cooldown > 0.0:
+	if GameState.dialogue_active or GameManager.is_paused() or cooldown > 0.0:
 		return
 	if body.is_in_group("player") and body.has_method("take_damage"):
 		cooldown = 0.9

@@ -43,6 +43,7 @@ centered = false
 color = Color(0.92, 0.94, 1, 1)
 
 [node name="Platforms" type="StaticBody2D" parent="." unique_id=213320090]
+collision_layer = 1
 collision_mask = 0
 
 [node name="GroundWest" type="CollisionShape2D" parent="Platforms" unique_id=486917337]
@@ -108,19 +109,7 @@ locked = true
 position = Vector2(520, 310)
 patrol_distance = 110.0
 
-[node name="Demon4" parent="Enemies" unique_id=50249783 instance=ExtResource("4_enemy")]
-position = Vector2(520, 310)
-patrol_distance = 110.0
-
 [node name="Demon2" parent="Enemies" unique_id=668131763 instance=ExtResource("4_enemy")]
-position = Vector2(900, 247)
-patrol_distance = 65.0
-
-[node name="Demon6" parent="Enemies" unique_id=1708575245 instance=ExtResource("4_enemy")]
-position = Vector2(900, 247)
-patrol_distance = 65.0
-
-[node name="Demon5" parent="Enemies" unique_id=2055076668 instance=ExtResource("4_enemy")]
 position = Vector2(900, 247)
 patrol_distance = 65.0
 

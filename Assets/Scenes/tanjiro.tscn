@@ -162,7 +162,7 @@ script = ExtResource("1_7f5yi")
 texture_filter = 1
 position = Vector2(0, -26)
 sprite_frames = SubResource("SpriteFrames_nqld7")
-animation = &"Jump"
+animation = &"Idle"
 autoplay = "Idle"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1163238538]

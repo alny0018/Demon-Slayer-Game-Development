@@ -1,3 +1,4 @@
+class_name NpcInteractable
 extends Node2D
 
 signal interacted(npc: Node2D)
@@ -20,11 +21,18 @@ const CONFIGS := {
 @export var flip_sprite: bool = false
 @export var open_shop_after_dialogue: bool = false
 @export var target_act_portal: int = 0
-@export var locked: bool = false
+@export var locked: bool = false:
+	set(value):
+		locked = value
+		if is_node_ready() and _highlighted:
+			_refresh_prompt_text()
 
 var dialogue_lines: Array = []
+var _highlighted: bool = false
+var _interactable_enabled: bool = true
 
 @onready var anim: AnimatedSprite2D = $AnimatedSprite2D
+@onready var interact_area: Area2D = $InteractArea
 @onready var prompt_label: Label = $PromptLabel
 @onready var portal_glow: ColorRect = $PortalGlow
 
@@ -81,15 +89,37 @@ func set_boulder_sliced() -> void:
 		anim.play("sliced")
 
 
+func set_interactable_enabled(enabled: bool) -> void:
+	_interactable_enabled = enabled
+	visible = enabled
+	interact_area.set_deferred("monitoring", enabled)
+	interact_area.set_deferred("monitorable", enabled)
+	if not enabled:
+		_highlighted = false
+		prompt_label.visible = false
+
+
+func is_interactable_enabled() -> bool:
+	return _interactable_enabled and visible
+
+
 func set_highlighted(enabled: bool) -> void:
+	_highlighted = enabled and _interactable_enabled
+	if _highlighted:
+		_refresh_prompt_text()
+	prompt_label.visible = _highlighted
+
+
+func _refresh_prompt_text() -> void:
 	if locked:
 		prompt_label.text = "[Locked]"
 	else:
 		prompt_label.text = "[E] %s" % prompt_text
-	prompt_label.visible = enabled
 
 
 func interact(_player: Node) -> void:
+	if not _interactable_enabled:
+		return
 	if locked:
 		GameState.start_dialogue([{"speaker": "Notice", "text": "Complete the current objective before proceeding."}])
 		return
@@ -97,7 +127,7 @@ func interact(_player: Node) -> void:
 	interacted.emit(self)
 
 	if target_act_portal > 0:
-		GameState.go_to_act(target_act_portal)
+		GameManager.go_to_act(target_act_portal)
 		return
 
 	if not dialogue_lines.is_empty():
