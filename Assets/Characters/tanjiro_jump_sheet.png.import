@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bi0i6f3k3mwj3"
-path="res://.godot/imported/genya_sheet.png-82598e9d3b983979fc18d0a1c7c8c456.ctex"
+uid="uid://ryyfgbr0a7dy"
+path="res://.godot/imported/tanjiro_jump_sheet.png-5d7280e6f9d170a0d42351695d2f6a96.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Assets/Characters/genya_sheet.png"
-dest_files=["res://.godot/imported/genya_sheet.png-82598e9d3b983979fc18d0a1c7c8c456.ctex"]
+source_file="res://Assets/Characters/tanjiro_jump_sheet.png"
+dest_files=["res://.godot/imported/tanjiro_jump_sheet.png-5d7280e6f9d170a0d42351695d2f6a96.ctex"]
 
 [params]
 

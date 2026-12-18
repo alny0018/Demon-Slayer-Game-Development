@@ -11,7 +11,7 @@ const CONFIGS := {
 	"twins": {"tex": preload("res://Assets/Characters/twins_sheet.png"), "size": Vector2i(54, 52), "frames": 2, "fps": 2.5, "scale": 1.0, "linear": false},
 	"zenitsu": {"tex": preload("res://Assets/Characters/zenitsu_sheet.png"), "size": Vector2i(54, 52), "frames": 4, "fps": 4.0, "scale": 1.0},
 	"kanao": {"tex": preload("res://Assets/Characters/kanao_sheet.png"), "size": Vector2i(54, 52), "frames": 4, "fps": 4.0, "scale": 1.0},
-	"genya": {"tex": preload("res://Assets/Characters/genya_sheet.png"), "size": Vector2i(92, 52), "frames": 4, "fps": 3.5, "scale": 1.0},
+	"genya": {"tex": preload("res://Assets/Characters/genya_npc_idle.png"), "size": Vector2i(54, 52), "frames": 1, "fps": 0.0, "scale": 1.0},
 	"boulder": {"tex": preload("res://Assets/Effects/boulder_sheet.png"), "size": Vector2i(96, 80), "frames": 2, "fps": 0.0, "scale": 1.0},
 }
 

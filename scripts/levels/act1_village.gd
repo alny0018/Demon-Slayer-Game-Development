@@ -15,7 +15,7 @@ func _on_act_ready() -> void:
 	nezuko_npc.dialogue_lines = [
 		{"speaker": "Nezuko Kamado", "text": "Mmmph...! (Nezuko grips your haori tightly.)"},
 		{"speaker": "Tanjiro Kamado", "text": "Hold on, Nezuko! I'll find a way to turn you back into a human!"},
-	]
+	]	
 
 	if GameState.get_flag("act1_giyu_defeated", false):
 		giyu_started = true
